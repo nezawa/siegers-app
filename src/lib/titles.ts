@@ -51,7 +51,9 @@ export function buildPlayerTitles(
       qualifiedIpRate,
     )
     for (const title of titles) {
-      const rec = [...records.batting, ...records.pitching].find(r => r.key === title.key)
+      // 打撃の三振と投手の奪三振はどちらも key が 'k' なので、タイトルの種類に応じた側だけを探す
+      const isBatting = BATTING_TITLES.some(t => t.key === title.key)
+      const rec = (isBatting ? records.batting : records.pitching).find(r => r.key === title.key)
       if (rec?.value && rec.holders.some(h => h.playerId === playerId)) title.years.push(year)
     }
   }
