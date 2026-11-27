@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: "security",
+  },
   // 旧「ブログ」の URL を News に転送する（共有済みのリンク対策）
   async redirects() {
     return [
