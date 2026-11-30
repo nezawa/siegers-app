@@ -4,7 +4,8 @@
 //   - 出場・登板: チームの公式戦（結果が入った試合）を順に見て、続けて出場・登板した試合数。
 //     欠場した試合があれば途切れる
 //   - それ以外: その選手が出場した公式戦だけを順に見て、続けて記録した試合数。
-//     欠場した試合は飛ばす（途切れない）。勝利は登板した試合だけを見る
+//     欠場した試合は飛ばす（途切れない）。勝利は登板した試合だけを見る。
+//     安打・出塁・打点・三振は打席に立った試合だけを見る
 //   - 試合の並びは日付 → 試合ID（同日2試合は登録順）
 //   - 2試合以上続いたものだけを記録とし、同じ長さの1位は全員並べる
 
@@ -60,9 +61,10 @@ type Def = {
 const ownGames = (rows: StatRow[]) =>
   rows.map(r => ({ id: String(r.game_id), date: dateOf(r) })).sort(byGameOrder)
 
-// 自分の出場試合だけを並べ、行ごとの条件で判定する
-const own = (side: 'batting' | 'pitching', pred: (row: StatRow) => boolean): Def['sequence'] => p => {
-  const rows = p[side]
+// 自分の出場試合だけを並べ、行ごとの条件で判定する。
+// atBat を付けた項目は打席に立った試合だけを見る（代走・守備のみ・登板のみの試合では途切れない）
+const own = (side: 'batting' | 'pitching', pred: (row: StatRow) => boolean, atBat = false): Def['sequence'] => p => {
+  const rows = atBat ? p[side].filter(r => num(r, 'pa') > 0) : p[side]
   const byGame = new Map(rows.map(r => [String(r.game_id), r]))
   return { games: ownGames(rows), hit: g => pred(byGame.get(g.id)!) }
 }
@@ -75,18 +77,18 @@ const team = (pick: (p: { batting: StatRow[]; pitching: StatRow[] }) => StatRow[
 
 const DEFS: Def[] = [
   { key: 'appear', label: '出場', sequence: team(p => [...p.batting, ...p.pitching]) },
-  { key: 'hits', label: '安打', sequence: own('batting', r => num(r, 'hits') > 0) },
-  { key: 'onbase', label: '出塁', sequence: own('batting', r => num(r, 'hits') + num(r, 'bb') + num(r, 'hbp') > 0) },
+  { key: 'hits', label: '安打', sequence: own('batting', r => num(r, 'hits') > 0, true) },
+  { key: 'onbase', label: '出塁', sequence: own('batting', r => num(r, 'hits') + num(r, 'bb') + num(r, 'hbp') > 0, true) },
   {
     key: 'onbaseRoe',
     label: '出塁（敵失含む）',
-    sequence: own('batting', r => num(r, 'hits') + num(r, 'bb') + num(r, 'hbp') + num(r, 'reach_on_error') > 0),
+    sequence: own('batting', r => num(r, 'hits') + num(r, 'bb') + num(r, 'hbp') + num(r, 'reach_on_error') > 0, true),
   },
   { key: 'sb', label: '盗塁', sequence: own('batting', r => num(r, 'sb') > 0) },
-  { key: 'rbi', label: '打点', sequence: own('batting', r => num(r, 'rbi') > 0) },
+  { key: 'rbi', label: '打点', sequence: own('batting', r => num(r, 'rbi') > 0, true) },
   { key: 'runs', label: '得点', sequence: own('batting', r => num(r, 'runs') > 0) },
   { key: 'errors', label: '失策', sequence: own('batting', r => num(r, 'errors') > 0) },
-  { key: 'k', label: '三振', sequence: own('batting', r => num(r, 'k') > 0) },
+  { key: 'k', label: '三振', sequence: own('batting', r => num(r, 'k') > 0, true) },
   { key: 'pitch', label: '登板', sequence: team(p => p.pitching) },
   { key: 'wins', label: '勝利', sequence: own('pitching', r => Boolean(r.is_win)) },
 ]

@@ -77,6 +77,23 @@ const sum = (rows: StatRow[], key: string): number =>
 const count = (rows: StatRow[], key: string): number =>
   rows.filter(row => Boolean(row[key])).length
 
+// 出場試合数は打撃成績の行数で数えるため、登板だけで打撃成績の行が無い試合を
+// 全項目0の打撃行として補う（打席の無い投手も「試合数」「出席率」に出場として入る）。
+// 集計用の行にだけ足し、DB には保存しない
+export function withPitchingOnlyGames<T extends StatRow>(batting: T[], pitching: StatRow[]): T[] {
+  const key = (row: StatRow) => `${row.player_id}|${row.game_id}`
+  const batted = new Set(batting.map(key))
+  const added = new Set<string>()
+  const filler: T[] = []
+  for (const row of pitching) {
+    const k = key(row)
+    if (batted.has(k) || added.has(k)) continue
+    added.add(k)
+    filler.push({ player_id: row.player_id, game_id: row.game_id, games: row.games } as unknown as T)
+  }
+  return [...batting, ...filler]
+}
+
 export type BattingTotals = ReturnType<typeof computeBatting>
 
 export function computeBatting(rows: StatRow[]) {

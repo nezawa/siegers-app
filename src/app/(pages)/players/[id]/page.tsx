@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { fetchAllRows } from '@/lib/supabase/fetchAll'
-import { computeBatting, computePitching, type BattingTotals, type PitchingTotals } from '@/lib/stats'
+import { computeBatting, computePitching, withPitchingOnlyGames, type BattingTotals, type PitchingTotals } from '@/lib/stats'
 import { battingRanks, pitchingRanks, type RankMap } from '@/lib/ranking'
 import { rankBgClass } from '@/lib/rankStyle'
 import { buildMilestones } from '@/lib/milestones'
@@ -151,8 +151,9 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
 
   if (!player) notFound()
 
-  const allB = allBatting as Record<string, unknown>[]
   const allP = allPitching as Record<string, unknown>[]
+  // 登板だけの試合も出場試合数に入れる
+  const allB = withPitchingOnlyGames(allBatting as Record<string, unknown>[], allP)
 
   const getYear = (row: Record<string, unknown>) =>
     ((row.games as { date?: string })?.date ?? '').slice(0, 4)

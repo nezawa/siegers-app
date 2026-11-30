@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { fetchAllRows } from '@/lib/supabase/fetchAll'
-import { fmt, fmtEra, sumIp, outsToIp, computeBatting, computePitching } from '@/lib/stats'
+import { fmt, fmtEra, sumIp, outsToIp, computeBatting, computePitching, withPitchingOnlyGames } from '@/lib/stats'
 import { fetchLastUpdated } from '@/lib/lastUpdated'
 import { battingRanksAll, pitchingRanksAll } from '@/lib/ranking'
 import { buildMilestones, findAchievements, MILESTONE_ORDER } from '@/lib/milestones'
@@ -39,7 +39,7 @@ export default async function PlayersPage({
 
   const supabase = await createClient()
 
-  const [{ data: players }, allBStats, allPStats, allGames, { data: settings }, lastUpdated] = await Promise.all([
+  const [{ data: players }, battingStats, allPStats, allGames, { data: settings }, lastUpdated] = await Promise.all([
     supabase.from('players').select('*').order('number'),
     fetchAllRows((from, to) => supabase.from('batting_stats').select('*, games(date, game_type, tournament, opponent)').order('id').range(from, to)),
     fetchAllRows((from, to) => supabase.from('pitching_stats').select('*, games(date, game_type, tournament, opponent)').order('id').range(from, to)),
@@ -49,6 +49,8 @@ export default async function PlayersPage({
   ])
 
   const playerList = players ?? []
+  // 登板だけの試合も出場試合数に入れる
+  const allBStats = withPitchingOnlyGames(battingStats, allPStats)
 
   // 絞り込みの既定値（管理画面の設定 → settings テーブル）。
   // add_settings_stats_defaults.sql が未実行なら列が無いので、従来どおり通算・全試合になる
@@ -142,7 +144,7 @@ export default async function PlayersPage({
     ? bStats.filter(s => matchesGameAttrs(s.games as GameAttrs))
     : bStats
   let battingRows = buildBattingRows(bStatsActive, battingRanksAll(bStatsActive, qualifiedPaThreshold))
-  if (attrFilterActive) battingRows = battingRows.filter(r => r.pa > 0)
+  if (attrFilterActive) battingRows = battingRows.filter(r => r.games > 0)
   if (qualifiedOnly) battingRows = battingRows.filter(r => r.pa >= qualifiedPaThreshold)
 
   // 投球回の規定値（アウト換算）

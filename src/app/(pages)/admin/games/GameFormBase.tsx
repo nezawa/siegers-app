@@ -386,7 +386,8 @@ export default function GameFormBase({
           game_type: gameInfo.game_type || null,
         },
         batting: battingRows
-          .filter(r => r.player_id && r.pa !== '')
+          // 打席が空欄でも、選手を選んだ行は出場として保存する（代走・守備のみの出場。空欄は0）
+          .filter(r => r.player_id)
           .map(r => ({
             player_id: r.player_id,
             batting_order: r.batting_order !== '' ? Number(r.batting_order) : null,
