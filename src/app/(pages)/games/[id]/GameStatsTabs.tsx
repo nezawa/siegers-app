@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { battingOrderLabel } from '@/lib/battingOrder'
 
 type Row = Record<string, unknown> & { id: string }
 
@@ -118,7 +119,7 @@ export default function GameStatsTabs({ batting, pitching }: { batting: Row[]; p
                   <tbody className="divide-y divide-gray-100">
                     {batting.map(stat => (
                       <tr key={stat.id} className={rowCls}>
-                        <td className={`${tdCls} text-gray-500`}>{val(stat, 'batting_order')}</td>
+                        <td className={`${tdCls} whitespace-nowrap text-gray-500`}>{battingOrderLabel(stat)}</td>
                         <td className="whitespace-nowrap px-1.5 sm:px-2 py-3 font-bold text-gray-900"><PlayerName player={stat.players} /></td>
                         {BATTING_KEYS.map(k => <td key={k} className={tdCls}>{val(stat, k)}</td>)}
                       </tr>
@@ -138,7 +139,7 @@ export default function GameStatsTabs({ batting, pitching }: { batting: Row[]; p
                   <tbody className="divide-y divide-gray-100">
                     {batting.map(stat => (
                       <tr key={stat.id} className={rowCls}>
-                        <td className={`${tdCls} text-gray-500`}>{val(stat, 'batting_order')}</td>
+                        <td className={`${tdCls} whitespace-nowrap text-gray-500`}>{battingOrderLabel(stat)}</td>
                         <td className={`${tdCls} whitespace-nowrap text-gray-600`}>{(stat.position as string | null) ?? '-'}</td>
                         <td className={nameCls}><PlayerName player={stat.players} /></td>
                         {BATTING_SHORT.map(c => <td key={c.key} className={tdCls}>{val(stat, c.key)}</td>)}

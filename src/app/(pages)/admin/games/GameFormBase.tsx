@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { errorMessage } from '@/lib/errorMessage'
 import { createClient } from '@/lib/supabase/client'
 import { validateBatting, validatePitching, mergeIssues } from '@/lib/validateStats'
-import type { Player, Game, TournamentOption } from '@/types'
+import { SUB_ROLE_LABEL, isSubRole } from '@/lib/battingOrder'
+import type { Player, Game, TournamentOption, SubRole } from '@/types'
 
 // 試合入力（新規）と試合編集で共有するフォーム本体。
 // 差分（初期値の有無・保存先の違い）は props と onSave コールバックで吸収する。
@@ -12,6 +13,7 @@ import type { Player, Game, TournamentOption } from '@/types'
 type BattingRow = {
   player_id: string
   batting_order: number | ''
+  sub_role: SubRole | ''
   pa: number | ''
   ab: number | ''
   hits: number | ''
@@ -74,6 +76,7 @@ export type GameFields = {
 export type BattingSaveRow = {
   player_id: string
   batting_order: number | null
+  sub_role: SubRole | null
   pa: number
   ab: number
   hits: number
@@ -135,8 +138,10 @@ export async function registerMasters(supabase: Supabase, game: { opponent: stri
   }
 }
 
+const BATTING_ORDER_OPTIONS = Array.from({ length: 20 }, (_, i) => i + 1)
+
 const emptyBatting = (): BattingRow => ({
-  player_id: '', batting_order: '',
+  player_id: '', batting_order: '', sub_role: '',
   pa: '', ab: '', hits: '', hr: '', rbi: '', runs: '', sb: '',
   doubles: '', triples: '', risp_ab: '', risp_hits: '',
   k: '', bb: '', hbp: '', sac_bunt: '', sac_fly: '',
@@ -295,6 +300,7 @@ export default function GameFormBase({
       ? initialBatting.map(s => ({
           player_id: String(s.player_id ?? ''),
           batting_order: toVal(s.batting_order),
+          sub_role: isSubRole(s.sub_role) ? s.sub_role : '',
           pa: toVal(s.pa), ab: toVal(s.ab), hits: toVal(s.hits),
           hr: toVal(s.hr), rbi: toVal(s.rbi), runs: toVal(s.runs),
           sb: toVal(s.sb), doubles: toVal(s.doubles), triples: toVal(s.triples),
@@ -329,6 +335,14 @@ export default function GameFormBase({
   const updateBatting = (i: number, field: keyof BattingRow, value: unknown) => {
     resetWarningAck()
     setBattingRows(rows => rows.map((row, j) => j === i ? { ...row, [field]: value } : row))
+  }
+
+  // 打順の欄は 1〜20 の数字か「代打」「代走」のどちらか一方を持つ
+  const setBattingOrder = (i: number, value: string) => {
+    resetWarningAck()
+    setBattingRows(rows => rows.map((row, j) => j !== i ? row : isSubRole(value)
+      ? { ...row, batting_order: '', sub_role: value }
+      : { ...row, batting_order: value === '' ? '' : Number(value), sub_role: '' }))
   }
 
   const updatePitching = (i: number, field: keyof PitchingRow, value: unknown) => {
@@ -390,7 +404,8 @@ export default function GameFormBase({
           .filter(r => r.player_id)
           .map(r => ({
             player_id: r.player_id,
-            batting_order: r.batting_order !== '' ? Number(r.batting_order) : null,
+            batting_order: !r.sub_role && r.batting_order !== '' ? Number(r.batting_order) : null,
+            sub_role: r.sub_role || null,
             pa: toNum(r.pa), ab: toNum(r.ab), hits: toNum(r.hits),
             hr: toNum(r.hr), rbi: toNum(r.rbi), runs: toNum(r.runs),
             sb: toNum(r.sb), doubles: toNum(r.doubles), triples: toNum(r.triples),
@@ -440,6 +455,8 @@ export default function GameFormBase({
 
   const inputCls = 'w-full rounded-xl border border-gray-300 bg-white px-3.5 py-2.5 text-sm shadow-sm transition focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 disabled:bg-slate-100 disabled:text-gray-500'
   const cellCls = 'rounded-lg border border-gray-300 py-1 text-sm w-11 text-center transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/40'
+  // 打順は「代打」「代走」も選べるので数値欄より少し広くする
+  const orderCellCls = 'rounded-lg border border-gray-300 py-1 text-sm w-14 text-center transition focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500/40'
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -645,9 +662,13 @@ export default function GameFormBase({
                   </td>
                   {/* 打順 */}
                   <td className="py-1 px-1">
-                    <input type="number" min="1" max="20" value={row.batting_order}
-                      onChange={e => updateBatting(i, 'batting_order', e.target.value === '' ? '' : Number(e.target.value))}
-                      className={cellCls} />
+                    <select value={row.sub_role || row.batting_order}
+                      onChange={e => setBattingOrder(i, e.target.value)}
+                      className={orderCellCls}>
+                      <option value=""></option>
+                      {(Object.keys(SUB_ROLE_LABEL) as SubRole[]).map(r => <option key={r} value={r}>{SUB_ROLE_LABEL[r]}</option>)}
+                      {BATTING_ORDER_OPTIONS.map(n => <option key={n} value={n}>{n}</option>)}
+                    </select>
                   </td>
                   {/* 数値列 */}
                   {numericBattingFields.map(field => (

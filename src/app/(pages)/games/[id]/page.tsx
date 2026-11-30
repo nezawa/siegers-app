@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import type { Game } from '@/types'
+import { battingOrderLabel } from '@/lib/battingOrder'
 import DeleteGameButton from './DeleteGameButton'
 import GameStatsTabs from './GameStatsTabs'
 
@@ -432,7 +433,7 @@ export default async function GameDetailPage({
                 <tbody className="divide-y divide-gray-100">
                   {battingData.map(stat => (
                     <tr key={stat.id} className={rowCls}>
-                      <td className={`${tdCls} text-gray-500`}>{stat.batting_order ?? '-'}</td>
+                      <td className={`${tdCls} whitespace-nowrap text-gray-500`}>{battingOrderLabel(stat)}</td>
                       <td className="whitespace-nowrap px-1.5 sm:px-2 py-3 font-bold text-gray-900"><PlayerName player={stat.players} /></td>
                       <td className={tdCls}>{stat.pa}</td>
                       <td className={tdCls}>{stat.ab}</td>

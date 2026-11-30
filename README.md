@@ -45,6 +45,7 @@ npm run dev
 - `add_blog_post_create.sql` — 記事の投稿者名の列を追加（あわせて作られる一般ユーザー向け投稿関数は `make_news_public.sql` で削除される）
 - `make_news_public.sql` — News（旧ブログ）を誰でも閲覧可・投稿は管理者のみにし、閲覧パスワードの仕組みを削除。**未実行だとログインしていない人には記事が表示されません**（`add_blog_posts.sql` と `add_blog_post_create.sql` の後に実行すること）
 - `add_settings_stats_defaults.sql` — 成績ページの既定表示（年度・試合種別）を settings に追加。未実行の場合、成績ページは従来どおり「通算・全試合」で開き、**管理画面の設定で既定表示を保存しようとすると「column not found」エラーで失敗します**
+- `add_batting_sub_role.sql` — 打撃成績に代打・代走の区分（`sub_role`）を追加。編集保存用の `replace_game_stats` 関数の更新も含む。**未実行だと試合入力の保存が「column not found」エラーで失敗し、試合編集で選んだ代打・代走も保存されません**
 - `fix_stat_inconsistencies.sql` — 打撃成績の入力ミス修正（1回限りのデータ修正）。末尾に、記録の流儀に反する行を洗い出す点検クエリを同梱
 
 ### 成績記録の流儀

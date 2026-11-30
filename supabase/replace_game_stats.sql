@@ -3,6 +3,7 @@
 -- 途中で失敗した場合は全てロールバックされる（成績が消えたままにならない）。
 --
 -- 適用方法: Supabase Dashboard → SQL Editor でこのファイルの内容を実行する。
+-- ※ sub_role 列を使うので、add_batting_sub_role.sql を先に実行しておくこと（あちらにもこの関数の定義が入っているので、通常はそちらだけ実行すればよい）。
 -- security invoker なので RLS はそのまま適用される（未認証ユーザーは実行しても書き込めない）。
 
 create or replace function public.replace_game_stats(
@@ -20,7 +21,7 @@ begin
   delete from pitching_stats where game_id = p_game_id;
 
   insert into batting_stats (
-    game_id, player_id, batting_order,
+    game_id, player_id, batting_order, sub_role,
     pa, ab, hits, doubles, triples, hr, rbi, runs, sb,
     risp_ab, risp_hits, k, bb, hbp, sac_bunt, sac_fly,
     gidp, reach_on_error, errors, cs
@@ -29,6 +30,7 @@ begin
     p_game_id,
     (r->>'player_id')::uuid,
     (r->>'batting_order')::int,
+    nullif(r->>'sub_role', ''),
     coalesce((r->>'pa')::int, 0),
     coalesce((r->>'ab')::int, 0),
     coalesce((r->>'hits')::int, 0),

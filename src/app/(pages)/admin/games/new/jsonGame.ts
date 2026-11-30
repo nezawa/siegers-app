@@ -1,7 +1,8 @@
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/client'
 import { validateBatting, validatePitching, mergeIssues } from '@/lib/validateStats'
-import type { Player, TournamentOption } from '@/types'
+import { SUB_ROLE_LABEL } from '@/lib/battingOrder'
+import type { Player, TournamentOption, SubRole } from '@/types'
 
 // JSON入力・JSONファイル入力で共通の、試合JSONの検証と保存処理
 
@@ -28,7 +29,8 @@ export const EXAMPLE = `{
     { "number": 6,  "batting_order": 6, "pa": 4, "ab": 3, "hits": 1, "doubles": 0, "triples": 0, "hr": 0, "rbi": 1, "runs": 0, "sb": 0, "k": 0, "bb": 0, "hbp": 1, "sac_bunt": 0, "sac_fly": 0, "gidp": 0, "reach_on_error": 0, "errors": 1, "cs": 0, "risp_ab": 1, "risp_hits": 1 },
     { "number": 7,  "batting_order": 7, "pa": 3, "ab": 2, "hits": 0, "doubles": 0, "triples": 0, "hr": 0, "rbi": 0, "runs": 0, "sb": 0, "k": 0, "bb": 0, "hbp": 0, "sac_bunt": 1, "sac_fly": 0, "gidp": 0, "reach_on_error": 0, "errors": 0, "cs": 0, "risp_ab": 0, "risp_hits": 0 },
     { "number": 8,  "batting_order": 8, "pa": 3, "ab": 3, "hits": 1, "doubles": 0, "triples": 0, "hr": 0, "rbi": 1, "runs": 1, "sb": 1, "k": 0, "bb": 0, "hbp": 0, "sac_bunt": 0, "sac_fly": 0, "gidp": 0, "reach_on_error": 0, "errors": 0, "cs": 0, "risp_ab": 1, "risp_hits": 1 },
-    { "number": 18, "batting_order": 9, "pa": 2, "ab": 2, "hits": 0, "doubles": 0, "triples": 0, "hr": 0, "rbi": 0, "runs": 0, "sb": 0, "k": 1, "bb": 0, "hbp": 0, "sac_bunt": 0, "sac_fly": 0, "gidp": 0, "reach_on_error": 0, "errors": 0, "cs": 0, "risp_ab": 0, "risp_hits": 0 }
+    { "number": 18, "batting_order": 9, "pa": 2, "ab": 2, "hits": 0, "doubles": 0, "triples": 0, "hr": 0, "rbi": 0, "runs": 0, "sb": 0, "k": 1, "bb": 0, "hbp": 0, "sac_bunt": 0, "sac_fly": 0, "gidp": 0, "reach_on_error": 0, "errors": 0, "cs": 0, "risp_ab": 0, "risp_hits": 0 },
+    { "number": 10, "batting_order": "代走", "runs": 1 }   // 打順は "代打" / "代走" も可。打席の無い出場は成績を省略できる（0扱い）
   ],
   "pitching": [
     { "number": 18, "is_win": true,  "is_hold": false, "is_save": false, "is_loss": false, "is_cg": false, "is_sho": false, "ip": 6.0, "pitch_count": 85, "runs": 2, "er": 2, "hits_allowed": 5, "hr_allowed": 0, "k": 6, "bb": 2, "hbp": 0, "balk": 0, "wp": 0 },
@@ -40,9 +42,14 @@ export const EXAMPLE = `{
 const stat = z.number({ error: '0以上の整数で入力してください' }).int('整数で入力してください').min(0, '0以上で入力してください').optional()
 
 // 打撃行。定義外のキー（タイプミス）は「不明な項目」としてエラーにする
+// 打順は 1 以上の数字か "代打" / "代走"
+const battingOrder = z
+  .union([z.number().int().min(1), z.enum(['代打', '代走'])], { error: '1以上の整数か "代打" / "代走" で入力してください' })
+  .optional()
+
 const battingRowSchema = z.strictObject({
   number: z.number({ error: 'number（背番号）が必要です' }),
-  batting_order: stat,
+  batting_order: battingOrder,
   pa: stat, ab: stat, hits: stat, doubles: stat, triples: stat, hr: stat,
   rbi: stat, runs: stat, sb: stat, k: stat, bb: stat, hbp: stat,
   sac_bunt: stat, sac_fly: stat, gidp: stat, reach_on_error: stat,
@@ -309,6 +316,9 @@ export async function saveJsonGame(input: JsonInput, players: Player[]): Promise
   if (gameError) throw gameError
 
   const n = (v: unknown, def = 0) => typeof v === 'number' ? v : def
+  // "代打" / "代走" → 'PH' / 'PR'
+  const subRoleOf = (v: unknown): SubRole | null =>
+    (Object.keys(SUB_ROLE_LABEL) as SubRole[]).find(k => SUB_ROLE_LABEL[k] === v) ?? null
   const b = (v: unknown, def = false) => typeof v === 'boolean' ? v : def
 
   if (Array.isArray(input.batting) && input.batting.length > 0) {
@@ -316,7 +326,8 @@ export async function saveJsonGame(input: JsonInput, players: Player[]): Promise
       input.batting.map(r => ({
         game_id: game.id,
         player_id: numberToId(r.number)!,
-        batting_order: r.batting_order != null ? Number(r.batting_order) : null,
+        batting_order: typeof r.batting_order === 'number' ? r.batting_order : null,
+        sub_role: subRoleOf(r.batting_order),
         pa: n(r.pa), ab: n(r.ab), hits: n(r.hits),
         doubles: n(r.doubles), triples: n(r.triples), hr: n(r.hr),
         rbi: n(r.rbi), runs: n(r.runs), sb: n(r.sb),

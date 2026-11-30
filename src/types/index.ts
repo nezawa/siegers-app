@@ -36,11 +36,15 @@ export type TournamentOption = {
   game_type: 'official' | 'practice' | 'other' | null
 }
 
+// 打順の代わりに記録する区分。PH = 代打 / PR = 代走
+export type SubRole = 'PH' | 'PR'
+
 export type BattingStat = {
   id: string
   game_id: string
   player_id: string
   batting_order: number | null
+  sub_role: SubRole | null
   position: string | null
   ab: number
   hits: number
