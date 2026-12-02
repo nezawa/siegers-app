@@ -67,9 +67,9 @@ export default async function NewGamePage({
       </div>
 
       {mode === 'json' ? (
-        <JsonGameForm players={playerList} tournaments={tournaments} />
+        <JsonGameForm players={playerList} managers={managers ?? []} tournaments={tournaments} />
       ) : mode === 'file' ? (
-        <JsonFileForm players={playerList} tournaments={tournaments} />
+        <JsonFileForm players={playerList} managers={managers ?? []} tournaments={tournaments} />
       ) : (
         <GameForm players={playerList} managers={managers ?? []} opponents={opponents} tournaments={tournaments} />
       )}

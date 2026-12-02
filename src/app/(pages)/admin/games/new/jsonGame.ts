@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { createClient } from '@/lib/supabase/client'
 import { validateBatting, validatePitching, mergeIssues } from '@/lib/validateStats'
 import { SUB_ROLE_LABEL } from '@/lib/battingOrder'
-import type { Player, TournamentOption, SubRole } from '@/types'
+import type { Player, Manager, TournamentOption, SubRole } from '@/types'
 
 // JSON入力・JSONファイル入力で共通の、試合JSONの検証と保存処理
 
@@ -17,7 +17,8 @@ export const EXAMPLE = `{
   "score_us": 5,
   "score_them": 2,
   "notes": "",
-  "is_home": false,            // false=先攻 / true=後攻（省略時は先攻）
+  "managers": ["谷本"],        // 出席したマネージャーの名前（マネージャー管理に登録した名前。省略可）
+  "is_home": false,           // false=先攻 / true=後攻（省略時は先攻）
   "innings_us":   [0, 2, 0, 1, 0, 0, 2, 0, 0],
   "innings_them": [0, 0, 1, 0, 1, 0, 0, 0, 0],
   "batting": [
@@ -90,6 +91,7 @@ const jsonGameSchema = z.strictObject({
   score_us: z.number({ error: '数値で入力してください' }).int().min(0).optional(),
   score_them: z.number({ error: '数値で入力してください' }).int().min(0).optional(),
   notes: z.string().optional(),
+  managers: z.array(z.string({ error: 'マネージャーの名前を文字列で入力してください' })).optional(),
   is_home: z.boolean({ error: 'true（後攻）か false（先攻）で入力してください' }).optional(),
   innings_us: z.array(z.number().int().min(0).nullable()).optional(),
   innings_them: z.array(z.number().int().min(0).nullable()).optional(),
@@ -101,6 +103,8 @@ export type JsonInput = z.infer<typeof jsonGameSchema> & {
   score_us: number
   score_them: number
   result: 'W' | 'L' | 'D' | 'O'
+  // managers（名前）を照合した結果の id
+  manager_ids: string[]
 }
 
 // ZodError を「項目名: メッセージ」の日本語一覧へ整形
@@ -166,6 +170,7 @@ export function validateJsonGame(
   data: unknown,
   players: Player[],
   tournaments: TournamentOption[] = [],
+  managers: Manager[] = [],
 ): ValidationResult {
   const findPlayer = (num: unknown): Player | undefined =>
     players.find(p => p.number === Number(num))
@@ -242,6 +247,19 @@ export function validateJsonGame(
     }
   })
 
+  // マネージャーは名前で照合する（前後の空白は無視。同じ名前を2回書いても1回分として扱う）
+  const manager_ids: string[] = []
+  ;[...new Set((d.managers ?? []).map(name => name.trim()))].forEach(name => {
+    const matches = managers.filter(m => m.name.trim() === name)
+    if (matches.length === 0) {
+      errs.push(`managers: 「${name}」というマネージャーが登録されていません（マネージャー管理で登録した名前を書いてください）`)
+    } else if (matches.length > 1) {
+      errs.push(`managers: 「${name}」という名前のマネージャーが複数登録されているため特定できません（保存後に試合編集で選んでください）`)
+    } else {
+      manager_ids.push(matches[0].id)
+    }
+  })
+
   // 成績の整合性（打率・塁打数などの計算が狂う入力ミスを保存前に止める）。省略された項目は 0 扱い
   const n0 = (v: number | undefined) => v ?? 0
   const statIssues = mergeIssues(
@@ -275,6 +293,7 @@ export function validateJsonGame(
       score_us: score_us ?? 0,
       score_them: score_them ?? 0,
       result: result as 'W' | 'L' | 'D' | 'O',
+      manager_ids,
     },
     errors: errs,
     warnings: [...warns, ...statIssues.warnings],
@@ -355,6 +374,13 @@ export async function saveJsonGame(input: JsonInput, players: Player[]): Promise
         k: n(r.k), bb: n(r.bb), hbp: n(r.hbp),
         balk: n(r.balk), wp: n(r.wp),
       }))
+    )
+    if (error) throw error
+  }
+
+  if (input.manager_ids.length > 0) {
+    const { error } = await supabase.from('game_managers').insert(
+      input.manager_ids.map(manager_id => ({ game_id: game.id, manager_id }))
     )
     if (error) throw error
   }
