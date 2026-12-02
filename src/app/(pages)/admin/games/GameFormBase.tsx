@@ -5,7 +5,7 @@ import { errorMessage } from '@/lib/errorMessage'
 import { createClient } from '@/lib/supabase/client'
 import { validateBatting, validatePitching, mergeIssues } from '@/lib/validateStats'
 import { SUB_ROLE_LABEL, isSubRole } from '@/lib/battingOrder'
-import type { Player, Game, TournamentOption, SubRole } from '@/types'
+import type { Player, Manager, Game, TournamentOption, SubRole } from '@/types'
 
 // 試合入力（新規）と試合編集で共有するフォーム本体。
 // 差分（初期値の有無・保存先の違い）は props と onSave コールバックで吸収する。
@@ -124,6 +124,8 @@ export type GameSavePayload = {
   game: GameFields
   batting: BattingSaveRow[]
   pitching: PitchingSaveRow[]
+  // 出席したマネージャーの id（game_managers テーブルに保存する）
+  managerIds: string[]
 }
 
 type Supabase = ReturnType<typeof createClient>
@@ -190,6 +192,8 @@ function toVal(v: unknown): number | '' {
 
 type Props = {
   players: Player[]
+  // 出席チェックの候補
+  managers: Manager[]
   // 入力候補（datalist）。編集画面など不要な場合は省略可
   opponents?: string[]
   // 大会名は、選んだときに試合種別を自動で埋めるため属性込みで受け取る
@@ -198,6 +202,7 @@ type Props = {
   initialGame?: Game
   initialBatting?: Record<string, unknown>[]
   initialPitching?: Record<string, unknown>[]
+  initialManagerIds?: string[]
   submitLabel: string
   // 保存処理（insert / update+RPC の差分はラッパー側で実装）。失敗時は throw する
   onSave: (payload: GameSavePayload) => Promise<void>
@@ -205,11 +210,13 @@ type Props = {
 
 export default function GameFormBase({
   players,
+  managers,
   opponents = [],
   tournaments = [],
   initialGame,
   initialBatting = [],
   initialPitching = [],
+  initialManagerIds = [],
   submitLabel,
   onSave,
 }: Props) {
@@ -329,6 +336,10 @@ export default function GameFormBase({
       : [emptyPitching()]
   )
 
+  const [managerIds, setManagerIds] = useState<string[]>(initialManagerIds)
+  const toggleManager = (id: string, checked: boolean) =>
+    setManagerIds(ids => checked ? [...ids, id] : ids.filter(x => x !== id))
+
   // 成績を編集したら「警告を承知した」状態は解除し、再チェックさせる
   const resetWarningAck = () => setWarningsAcked(false)
 
@@ -427,6 +438,7 @@ export default function GameFormBase({
             k: toNum(r.k), bb: toNum(r.bb),
             hbp: toNum(r.hbp), balk: toNum(r.balk), wp: toNum(r.wp),
           })),
+        managerIds,
       }
 
       // 成績の整合性チェック（打率・塁打数などの計算が狂う入力ミスを保存前に止める）
@@ -576,6 +588,23 @@ export default function GameFormBase({
             <input type="number" min="0" value={scoreThem} disabled={hasInnings}
               onChange={e => setGameInfo({ ...gameInfo, score_them: e.target.value === '' ? '' : Number(e.target.value) })} className={inputCls} />
             {hasInnings && <p className="mt-1 text-xs text-gray-400">イニング別スコアの合計から自動入力されます</p>}
+          </div>
+          <div className="col-span-2">
+            <span className="block text-sm font-medium text-gray-700 mb-1">出席したマネージャー</span>
+            {managers.length === 0 ? (
+              <p className="text-xs text-gray-400">マネージャーが登録されていません（管理メニューの「マネージャー管理」から登録できます）</p>
+            ) : (
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                {managers.map(m => (
+                  <label key={m.id} className="flex items-center gap-1.5 text-sm text-gray-700 cursor-pointer">
+                    <input type="checkbox" checked={managerIds.includes(m.id)}
+                      onChange={e => toggleManager(m.id, e.target.checked)}
+                      className="h-4 w-4 rounded border-gray-300 text-blue-700 focus:ring-blue-500/30" />
+                    {m.name}
+                  </label>
+                ))}
+              </div>
+            )}
           </div>
           <div className="col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-1">メモ</label>

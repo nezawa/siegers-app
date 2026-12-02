@@ -15,8 +15,9 @@ export default async function NewGamePage({
 }) {
   const { mode } = await searchParams
   const supabase = await createClient()
-  const [{ data: players }, { data: opponentRows }, { data: tournamentRows }] = await Promise.all([
+  const [{ data: players }, { data: managers }, { data: opponentRows }, { data: tournamentRows }] = await Promise.all([
     supabase.from('players').select('*').order('number'),
+    supabase.from('managers').select('*').order('created_at'),
     supabase.from('opponents').select('name').order('name'),
     supabase.from('tournaments').select('name, game_type').order('name'),
   ])
@@ -70,7 +71,7 @@ export default async function NewGamePage({
       ) : mode === 'file' ? (
         <JsonFileForm players={playerList} tournaments={tournaments} />
       ) : (
-        <GameForm players={playerList} opponents={opponents} tournaments={tournaments} />
+        <GameForm players={playerList} managers={managers ?? []} opponents={opponents} tournaments={tournaments} />
       )}
     </div>
   )

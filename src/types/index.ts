@@ -8,6 +8,15 @@ export type Player = {
   created_at: string
 }
 
+// マネージャー。試合成績の対象にしないため players とは別テーブル。
+// 試合ごとの出席は game_managers（game_id, manager_id）に持つ（詳細は supabase/add_managers.sql）
+export type Manager = {
+  id: string
+  name: string
+  notes: string | null
+  created_at: string
+}
+
 export type Game = {
   id: string
   date: string

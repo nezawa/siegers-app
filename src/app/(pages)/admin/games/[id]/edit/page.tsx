@@ -23,11 +23,13 @@ export default async function EditGamePage({
 
   const supabase = await createClient()
 
-  const [{ data: game }, { data: batting }, { data: pitching }, { data: players }] = await Promise.all([
+  const [{ data: game }, { data: batting }, { data: pitching }, { data: players }, { data: managers }, { data: gameManagers }] = await Promise.all([
     supabase.from('games').select('*').eq('id', id).single(),
     supabase.from('batting_stats').select('*').eq('game_id', id).order('batting_order'),
     supabase.from('pitching_stats').select('*').eq('game_id', id),
     supabase.from('players').select('*').order('number'),
+    supabase.from('managers').select('*').order('created_at'),
+    supabase.from('game_managers').select('manager_id').eq('game_id', id),
   ])
 
   if (!game) notFound()
@@ -42,7 +44,9 @@ export default async function EditGamePage({
         game={game}
         existingBatting={batting ?? []}
         existingPitching={pitching ?? []}
+        existingManagerIds={(gameManagers ?? []).map(g => g.manager_id as string)}
         players={players ?? []}
+        managers={managers ?? []}
         listQuery={query}
       />
     </div>

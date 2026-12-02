@@ -2,13 +2,13 @@
 
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import type { Player, TournamentOption } from '@/types'
+import type { Player, Manager, TournamentOption } from '@/types'
 import GameFormBase, { registerMasters, type GameSavePayload } from '../GameFormBase'
 
-export default function GameForm({ players, opponents, tournaments }: { players: Player[]; opponents: string[]; tournaments: TournamentOption[] }) {
+export default function GameForm({ players, managers, opponents, tournaments }: { players: Player[]; managers: Manager[]; opponents: string[]; tournaments: TournamentOption[] }) {
   const router = useRouter()
 
-  const handleSave = async ({ game, batting, pitching }: GameSavePayload) => {
+  const handleSave = async ({ game, batting, pitching, managerIds }: GameSavePayload) => {
     const supabase = createClient()
 
     const { data: created, error: gameError } = await supabase
@@ -32,6 +32,13 @@ export default function GameForm({ players, opponents, tournaments }: { players:
       if (error) throw error
     }
 
+    if (managerIds.length > 0) {
+      const { error } = await supabase.from('game_managers').insert(
+        managerIds.map(manager_id => ({ game_id: created.id, manager_id }))
+      )
+      if (error) throw error
+    }
+
     await registerMasters(supabase, game)
     router.push(`/games/${created.id}`)
   }
@@ -39,6 +46,7 @@ export default function GameForm({ players, opponents, tournaments }: { players:
   return (
     <GameFormBase
       players={players}
+      managers={managers}
       opponents={opponents}
       tournaments={tournaments}
       submitLabel="試合結果を保存"

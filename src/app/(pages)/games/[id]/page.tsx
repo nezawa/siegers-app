@@ -110,10 +110,11 @@ export default async function GameDetailPage({
 
   const supabase = await createClient()
 
-  const [{ data: game }, { data: batting }, { data: pitching }, { data: { user } }] = await Promise.all([
+  const [{ data: game }, { data: batting }, { data: pitching }, { data: gameManagers }, { data: { user } }] = await Promise.all([
     supabase.from('games').select('*').eq('id', id).single(),
     supabase.from('batting_stats').select('*, players(*)').eq('game_id', id).order('batting_order'),
     supabase.from('pitching_stats').select('*, players(*)').eq('game_id', id),
+    supabase.from('game_managers').select('managers(name, created_at)').eq('game_id', id),
     supabase.auth.getUser(),
   ])
 
@@ -121,6 +122,22 @@ export default async function GameDetailPage({
 
   const battingData = batting ?? []
   const pitchingData = pitching ?? []
+  // 出席したマネージャー（管理画面の一覧と同じ登録順で並べる）
+  const managerNames = ((gameManagers ?? []) as unknown as { managers: { name: string; created_at: string } | null }[])
+    .flatMap(g => (g.managers ? [g.managers] : []))
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map(m => m.name)
+  // 名前だけのバッジで並べる（見出しは付けない）。
+  // 水色のスコアボード上で読みやすいよう、白地＋紺文字＋影で浮かせる
+  const managersLine = managerNames.length > 0 && (
+    <div className="mt-3 flex flex-wrap gap-2">
+      {managerNames.map(name => (
+        <span key={name} className="rounded-full bg-white px-3 py-1 text-xs font-bold text-blue-900 shadow-md shadow-blue-950/25 ring-1 ring-white/70">
+          {name}
+        </span>
+      ))}
+    </div>
+  )
 
   const thCls = 'px-1 py-2.5 font-semibold text-white text-center whitespace-pre leading-tight text-xs align-middle'
   const tdCls = 'px-1 sm:px-2 py-3 text-center tabular-nums'
@@ -279,6 +296,7 @@ export default async function GameDetailPage({
                 )}
 
                 {game.notes && <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/85">{game.notes}</p>}
+                {managersLine}
               </div>
             </div>
           )
@@ -338,6 +356,7 @@ export default async function GameDetailPage({
               </div>
             </div>
             {game.notes && <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/85">{game.notes}</p>}
+            {managersLine}
           </div>
         </div>
 
