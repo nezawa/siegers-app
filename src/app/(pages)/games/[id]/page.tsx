@@ -143,6 +143,95 @@ export default async function GameDetailPage({
   const tdCls = 'px-1 sm:px-2 py-3 text-center tabular-nums'
   const rowCls = 'odd:bg-white even:bg-slate-50/70 hover:bg-blue-50/70 transition-colors'
 
+  // イニングスコア（スマホ・PC 共通。どちらもスコアボードのバナー内に表示する）
+  const inningsUs = game.innings_us ?? []
+  const inningsThem = game.innings_them ?? []
+  const hasInnings = inningsUs.length > 0 || inningsThem.length > 0
+  // 延長したときだけ 8 回以降の列が増える
+  const innings = Array.from({ length: inningCount(inningsUs, inningsThem) }, (_, i) => i)
+
+  // 安打・失策はシーガーズの成績から出す。相手の安打は投手の被安打の合計、相手の失策は記録がないので「-」
+  const sumOf = (rows: Record<string, unknown>[], key: string) =>
+    rows.reduce((n, r) => n + (Number(r[key]) || 0), 0)
+  const usRow = {
+    label: TEAM_NAME, scores: inningsUs, total: game.score_us, isUs: true,
+    hits: battingData.length > 0 ? sumOf(battingData, 'hits') : null,
+    errors: battingData.length > 0 ? sumOf(battingData, 'errors') : null,
+  }
+  const themRow = {
+    label: game.opponent, scores: inningsThem, total: game.score_them, isUs: false,
+    hits: pitchingData.length > 0 ? sumOf(pitchingData, 'hits_allowed') : null,
+    errors: null,
+  }
+  // 先攻（away）が上段、後攻（home）が下段
+  const isHome = game.is_home ?? false
+  const awayRow = isHome ? themRow : usRow
+  const homeRow = isHome ? usRow : themRow
+
+  // 後攻（home）の最終回マーカー。crossIdx: 最終回裏の攻撃が不要だった回（×）、walkoffIdx: サヨナラの回（得点+x）
+  const lastIdx = (arr: (number | null)[]) => {
+    let last = -1
+    arr.forEach((v, i) => { if (v != null) last = i })
+    return last
+  }
+  const finalIdx = Math.max(lastIdx(awayRow.scores), lastIdx(homeRow.scores))
+  let crossIdx = -1
+  let walkoffIdx = -1
+  if (homeRow.total > awayRow.total && finalIdx >= 0) {
+    if (homeRow.scores[finalIdx] == null) crossIdx = finalIdx
+    else walkoffIdx = finalIdx
+  }
+  const inningCell = (scores: (number | null)[], i: number, isHomeRow: boolean): string => {
+    if (isHomeRow && i === crossIdx) return '×'
+    const v = scores[i]
+    if (v == null) return ''
+    if (isHomeRow && i === walkoffIdx) return `${v}x`
+    return String(v)
+  }
+  const lineRows = [
+    { ...awayRow, isHomeRow: false },
+    { ...homeRow, isHomeRow: true },
+  ]
+
+  // バナー内のイニングスコア表。スマホはチーム名を頭文字 1 文字にし、
+  // 7回 + 計・安・失 を画面幅に収める（延長があるときだけ横スクロール。チーム名は左端に固定）
+  const lineScoreTable = (compact: boolean) => {
+    const boxCls = `rounded bg-white/15 text-center tabular-nums ${compact ? 'py-1.5' : 'py-2 text-base'}`
+    const headCls = compact ? 'min-w-6' : 'min-w-14'
+    return (
+      <div className={compact ? '-mx-1 mt-6 overflow-x-auto' : 'mt-8 overflow-x-auto'}>
+        <table className={`min-w-max border-separate text-sm ${compact ? 'w-full border-spacing-[3px]' : 'mx-auto border-spacing-1'}`}>
+          <thead>
+            <tr className={`font-semibold text-white/80 ${compact ? 'text-xs' : 'text-sm'}`}>
+              <th className="sticky left-0 z-10 bg-band"></th>
+              {innings.map(i => <th key={i} className={headCls}>{i + 1}</th>)}
+              <th className={`${headCls} text-amber-300`}>計</th>
+              <th className={headCls}>安</th>
+              <th className={headCls}>失</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lineRows.map(row => (
+              <tr key={row.label}>
+                <td className={`sticky left-0 z-10 bg-band font-bold ${row.isUs ? 'text-amber-300' : ''} ${
+                  compact ? 'w-6 text-center' : 'whitespace-nowrap px-4 text-center text-base'
+                }`}>
+                  {compact ? Array.from(String(row.label))[0] : row.label}
+                </td>
+                {innings.map(i => (
+                  <td key={i} className={boxCls}>{inningCell(row.scores, i, row.isHomeRow)}</td>
+                ))}
+                <td className={`${boxCls} font-extrabold text-amber-300`}>{row.total}</td>
+                <td className={boxCls}>{row.hits ?? '-'}</td>
+                <td className={boxCls}>{row.errors ?? '-'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex items-center justify-between gap-3">
@@ -172,135 +261,42 @@ export default async function GameDetailPage({
       {/* スマホ: スポーツ速報サイト風（バナー内にイニングスコア、成績はタブ切り替え） */}
       <div className="space-y-6 sm:hidden">
         {/* スコアボード（先攻 vs 後攻・試合情報・イニングスコア） */}
-        {(() => {
-          const us = game.innings_us ?? []
-          const them = game.innings_them ?? []
-          // 延長したときだけ 8 回以降の列が増える
-          const len = inningCount(us, them)
-          const innings = Array.from({ length: len }, (_, i) => i)
-
-          // 安打・失策はシーガーズの成績から出す。相手の安打は投手の被安打の合計、相手の失策は記録がないので「-」
-          const hasBatting = battingData.length > 0
-          const hasPitching = pitchingData.length > 0
-          const sum = (rows: Record<string, unknown>[], key: string) =>
-            rows.reduce((n, r) => n + (Number(r[key]) || 0), 0)
-
-          // 先攻（away）が上段、後攻（home）が下段
-          const isHome = game.is_home ?? false
-          const usRow = {
-            label: TEAM_NAME, scores: us, total: game.score_us, isUs: true,
-            hits: hasBatting ? sum(battingData, 'hits') : null,
-            errors: hasBatting ? sum(battingData, 'errors') : null,
-          }
-          const themRow = {
-            label: game.opponent, scores: them, total: game.score_them, isUs: false,
-            hits: hasPitching ? sum(pitchingData, 'hits_allowed') : null,
-            errors: null,
-          }
-          const awayRow = isHome ? themRow : usRow
-          const homeRow = isHome ? usRow : themRow
-
-          // 後攻（home）の最終回マーカーを算出
-          const lastIdx = (arr: (number | null)[]) => {
-            let last = -1
-            arr.forEach((v, i) => { if (v != null) last = i })
-            return last
-          }
-          const finalIdx = Math.max(lastIdx(awayRow.scores), lastIdx(homeRow.scores))
-          const homeWon = homeRow.total > awayRow.total
-          // crossIdx: 後攻が最終回裏に攻撃不要だった回（×）、walkoffIdx: サヨナラの回（得点+x）
-          let crossIdx = -1
-          let walkoffIdx = -1
-          if (homeWon && finalIdx >= 0) {
-            if (homeRow.scores[finalIdx] == null) crossIdx = finalIdx
-            else walkoffIdx = finalIdx
-          }
-
-          const cell = (scores: (number | null)[], i: number, isHomeRow: boolean): string => {
-            if (isHomeRow && i === crossIdx) return '×'
-            const v = scores[i]
-            if (v == null) return ''
-            if (isHomeRow && i === walkoffIdx) return `${v}x`
-            return String(v)
-          }
-
-          const rows = [
-            { ...awayRow, isHomeRow: false },
-            { ...homeRow, isHomeRow: true },
-          ]
-          const hasInnings = us.length > 0 || them.length > 0
-          const boxCls = 'rounded bg-white/15 py-1.5 text-center tabular-nums'
-
-          return (
-            <div className="relative overflow-hidden rounded-3xl bg-band text-white shadow-xl shadow-blue-950/20">
-              <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border-[18px] border-white/10" />
-              <div className="relative p-4">
-                <div className="text-center">
-                  <h1 className="text-lg font-bold sm:text-2xl">
-                    <span className={awayRow.isUs ? 'text-amber-300' : ''}>{awayRow.label}</span>
-                    <span className="mx-2 text-sm font-medium text-white/70 sm:text-base">vs</span>
-                    <span className={homeRow.isUs ? 'text-amber-300' : ''}>{homeRow.label}</span>
-                  </h1>
-                  {(game.game_type || game.tournament) && (
-                    <p className="mt-1 text-xs text-white/85">
-                      [{[game.game_type && GAME_TYPE_LABEL[game.game_type], game.tournament].filter(Boolean).join('・')}]
-                    </p>
-                  )}
-                  <p className="mt-0.5 text-xs text-white/85">
-                    {formatDate(game.date)}
-                    {game.start_time && ` ${game.start_time.slice(0, 5)}`}
-                    {game.venue && ` ${game.venue}`}
-                  </p>
-                </div>
-
-                <div className="mt-5 flex items-center justify-center gap-4">
-                  <span className="text-4xl font-extrabold tabular-nums sm:text-5xl">{awayRow.total}</span>
-                  <span className="text-2xl text-white/60">-</span>
-                  <span className="text-4xl font-extrabold tabular-nums sm:text-5xl">{homeRow.total}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
-                  <ResultBadge result={game.result} />
-                </div>
-
-                {hasInnings && (
-                  // 7回 + 計・安・失 は画面幅に収め、延長（8回以降）があるときだけ横スクロールになる。
-                  // チーム名は頭文字 1 文字にして、スクロール中も見えるよう左端に固定する
-                  <div className="-mx-1 mt-6 overflow-x-auto">
-                    <table className="w-full min-w-max border-separate border-spacing-[3px] text-sm">
-                      <thead>
-                        <tr className="text-xs font-semibold text-white/80">
-                          <th className="sticky left-0 z-10 bg-band"></th>
-                          {innings.map(i => <th key={i} className="min-w-6">{i + 1}</th>)}
-                          <th className="min-w-6 text-amber-300">計</th>
-                          <th className="min-w-6">安</th>
-                          <th className="min-w-6">失</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {rows.map(row => (
-                          <tr key={row.label}>
-                            <td className={`sticky left-0 z-10 w-6 bg-band text-center font-bold ${row.isUs ? 'text-amber-300' : ''}`}>
-                              {Array.from(String(row.label))[0]}
-                            </td>
-                            {innings.map(i => (
-                              <td key={i} className={boxCls}>{cell(row.scores, i, row.isHomeRow)}</td>
-                            ))}
-                            <td className={`${boxCls} font-extrabold text-amber-300`}>{row.total}</td>
-                            <td className={boxCls}>{row.hits ?? '-'}</td>
-                            <td className={boxCls}>{row.errors ?? '-'}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {game.notes && <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/85">{game.notes}</p>}
-                {managersLine}
-              </div>
+        <div className="relative overflow-hidden rounded-3xl bg-band text-white shadow-xl shadow-blue-950/20">
+          <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full border-[18px] border-white/10" />
+          <div className="relative p-4">
+            <div className="text-center">
+              <h1 className="text-lg font-bold sm:text-2xl">
+                <span className={awayRow.isUs ? 'text-amber-300' : ''}>{awayRow.label}</span>
+                <span className="mx-2 text-sm font-medium text-white/70 sm:text-base">vs</span>
+                <span className={homeRow.isUs ? 'text-amber-300' : ''}>{homeRow.label}</span>
+              </h1>
+              {(game.game_type || game.tournament) && (
+                <p className="mt-1 text-xs text-white/85">
+                  [{[game.game_type && GAME_TYPE_LABEL[game.game_type], game.tournament].filter(Boolean).join('・')}]
+                </p>
+              )}
+              <p className="mt-0.5 text-xs text-white/85">
+                {formatDate(game.date)}
+                {game.start_time && ` ${game.start_time.slice(0, 5)}`}
+                {game.venue && ` ${game.venue}`}
+              </p>
             </div>
-          )
-        })()}
+
+            <div className="mt-5 flex items-center justify-center gap-4">
+              <span className="text-4xl font-extrabold tabular-nums sm:text-5xl">{awayRow.total}</span>
+              <span className="text-2xl text-white/60">-</span>
+              <span className="text-4xl font-extrabold tabular-nums sm:text-5xl">{homeRow.total}</span>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center justify-center gap-3">
+              <ResultBadge result={game.result} />
+            </div>
+
+            {hasInnings && lineScoreTable(true)}
+
+            {game.notes && <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/85">{game.notes}</p>}
+            {managersLine}
+          </div>
+        </div>
 
         <GameStatsTabs batting={battingData} pitching={pitchingData} />
       </div>
@@ -355,82 +351,11 @@ export default async function GameDetailPage({
                 <p className="text-sm sm:text-lg font-bold">{game.opponent}</p>
               </div>
             </div>
+            {hasInnings && lineScoreTable(false)}
             {game.notes && <p className="mt-6 border-t border-white/10 pt-4 text-sm text-white/85">{game.notes}</p>}
             {managersLine}
           </div>
         </div>
-
-        {(game.innings_us || game.innings_them) && (() => {
-          const us = game.innings_us ?? []
-          const them = game.innings_them ?? []
-          const len = inningCount(us, them)
-          const innings = Array.from({ length: len }, (_, i) => i)
-
-          // 先攻（away）が上段、後攻（home）が下段
-          const isHome = game.is_home ?? false
-          const usRow = { label: '小雀シーガーズ', scores: us, total: game.score_us }
-          const themRow = { label: game.opponent, scores: them, total: game.score_them }
-          const awayRow = isHome ? themRow : usRow
-          const homeRow = isHome ? usRow : themRow
-
-          // 後攻（home）の最終回マーカーを算出
-          const lastIdx = (arr: (number | null)[]) => {
-            let last = -1
-            arr.forEach((v, i) => { if (v != null) last = i })
-            return last
-          }
-          const finalIdx = Math.max(lastIdx(awayRow.scores), lastIdx(homeRow.scores))
-          const homeWon = homeRow.total > awayRow.total
-          // crossIdx: 後攻が最終回裏に攻撃不要だった回（×）、walkoffIdx: サヨナラの回（得点+x）
-          let crossIdx = -1
-          let walkoffIdx = -1
-          if (homeWon && finalIdx >= 0) {
-            if (homeRow.scores[finalIdx] == null) crossIdx = finalIdx
-            else walkoffIdx = finalIdx
-          }
-
-          const cell = (scores: (number | null)[], i: number, isHomeRow: boolean): string => {
-            if (isHomeRow && i === crossIdx) return '×'
-            const v = scores[i]
-            if (v == null) return ''
-            if (isHomeRow && i === walkoffIdx) return `${v}x`
-            return String(v)
-          }
-
-          const rows = [
-            { ...awayRow, isHomeRow: false },
-            { ...homeRow, isHomeRow: true },
-          ]
-
-          return (
-            <div className="mx-auto w-fit max-w-full overflow-x-auto rounded-2xl bg-white shadow-sm ring-1 ring-gray-900/5">
-              <table className="border-collapse text-sm sm:text-base">
-                <thead className="bg-band text-white">
-                  <tr className="text-center">
-                    <th className="px-4 py-2.5 sm:px-6 sm:py-4 text-left text-xs sm:text-sm font-semibold text-white"></th>
-                    {innings.map(i => (
-                      <th key={i} className="w-8 px-2 py-2.5 sm:w-12 sm:px-3 sm:py-4 text-xs sm:text-sm font-semibold text-white">{i + 1}</th>
-                    ))}
-                    <th className="px-3 py-2.5 sm:px-5 sm:py-4 text-xs sm:text-sm font-bold text-amber-300">R</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {rows.map(row => (
-                    <tr key={row.label} className="text-center odd:bg-white even:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-4 py-2.5 sm:px-6 sm:py-4 text-left text-xs sm:text-base font-semibold text-gray-700">{row.label}</td>
-                      {innings.map(i => (
-                        <td key={i} className="px-2 py-2.5 sm:px-3 sm:py-4 text-sm sm:text-lg tabular-nums">
-                          {cell(row.scores, i, row.isHomeRow)}
-                        </td>
-                      ))}
-                      <td className="px-3 py-2.5 sm:px-5 sm:py-4 text-sm sm:text-xl font-extrabold tabular-nums text-blue-950">{row.total}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        })()}
 
         {battingData.length > 0 && (
           <div>
