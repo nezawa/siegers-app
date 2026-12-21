@@ -210,7 +210,8 @@ export default function NavClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         <div className="h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
         <div className="grid grid-cols-6">
           {TABS.map(tab => {
-            const active = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href)
+            // 管理メニューを開いている間は、管理タブだけを選択中に見せる
+            const active = !open && (tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href))
             return (
               <Link
                 key={tab.href}
@@ -248,11 +249,11 @@ export default function NavClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         </div>
       </nav>
 
-      {/* モバイル管理メニュー（タブバーの上に出るシート） */}
+      {/* モバイル管理メニュー（画面中央のダイアログ。背景タップで閉じる） */}
       {open && isLoggedIn && (
-        <div className="sm:hidden fixed inset-0 z-40">
+        <div className="sm:hidden fixed inset-0 z-40 flex items-center justify-center px-6 pb-[calc(4rem+env(safe-area-inset-bottom))]">
           <div className="absolute inset-0 bg-blue-950/40" onClick={close} />
-          <div className="absolute inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] overflow-hidden rounded-2xl bg-white shadow-xl shadow-blue-950/25 ring-1 ring-gray-900/10">
+          <div role="dialog" aria-label="管理メニュー" className="relative w-full max-w-xs overflow-hidden rounded-2xl bg-white shadow-xl shadow-blue-950/25 ring-1 ring-gray-900/10">
             <p className="border-b border-gray-100 bg-gray-50/80 px-4 py-2.5 text-[11px] font-semibold tracking-[0.2em] text-gray-400">
               管理メニュー
             </p>
