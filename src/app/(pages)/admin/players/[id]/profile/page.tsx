@@ -12,5 +12,14 @@ export default async function PlayerProfilePage({ params }: { params: Promise<{ 
   if (!player) notFound()
 
   const label = player.number != null ? `#${player.number} ${player.name}` : player.name
-  return <ProfileEditor table="players" id={id} name={label} initial={player} backHref="/admin/players" />
+  return (
+    <ProfileEditor
+      table="players"
+      id={id}
+      name={label}
+      initial={player}
+      backHref="/admin/players"
+      fileName={player.number != null ? `player-${player.number}` : `player-${id}`}
+    />
+  )
 }

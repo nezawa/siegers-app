@@ -33,9 +33,12 @@ export default function ProfileEditor({
   name,
   initial,
   backHref,
+  fileName,
 }: {
   table: 'players' | 'managers'
   id: string
+  /** アップロード写真のファイル名の頭（player-背番号 など）。Storage のキーは英数字のみ可なので名前は使わない */
+  fileName: string
   name: string
   initial: Profile
   backHref: string
@@ -81,7 +84,7 @@ export default function ProfileEditor({
       let nextPhotoUrl = photoUrl
       if (photoFile) {
         // 同じ名前で上書きするとブラウザや CDN に古い写真が残るので、毎回別の名前にする
-        const path = `${table}/${id}-${Date.now()}.jpg`
+        const path = `${table}/${fileName}-${Date.now()}.jpg`
         const { error: upErr } = await supabase.storage.from(PHOTO_BUCKET).upload(path, photoFile, { contentType: 'image/jpeg' })
         if (upErr) throw upErr
         nextPhotoUrl = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl

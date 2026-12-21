@@ -11,5 +11,15 @@ export default async function ManagerProfilePage({ params }: { params: Promise<{
   const { data: manager } = await supabase.from('managers').select('*').eq('id', id).single()
   if (!manager) notFound()
 
-  return <ProfileEditor table="managers" id={id} name={manager.name} initial={manager} backHref="/admin/managers" />
+  // マネージャーには番号が無いので、アップロード写真は ID で区別する
+  return (
+    <ProfileEditor
+      table="managers"
+      id={id}
+      name={manager.name}
+      initial={manager}
+      backHref="/admin/managers"
+      fileName={`manager-${id}`}
+    />
+  )
 }
