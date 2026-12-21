@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { errorMessage } from '@/lib/errorMessage'
 
@@ -10,6 +11,7 @@ type Props = {
 }
 
 export default function SettingsForm({ qualifiedIpRate, qualifiedPaRate }: Props) {
+  const router = useRouter()
   const [ipRate, setIpRate] = useState<number | ''>(qualifiedIpRate)
   const [paRate, setPaRate] = useState<number | ''>(qualifiedPaRate)
   const [loading, setLoading] = useState(false)
@@ -31,6 +33,8 @@ export default function SettingsForm({ qualifiedIpRate, qualifiedPaRate }: Props
       })
       if (err) throw err
       setSaved(true)
+      // ブラウザが覚えている成績ページを捨て、次に開いたとき新しい設定で表示させる
+      router.refresh()
     } catch (err: unknown) {
       setError(`保存に失敗しました: ${errorMessage(err)}`)
     } finally {

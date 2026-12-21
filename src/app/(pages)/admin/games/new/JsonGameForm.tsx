@@ -89,6 +89,7 @@ export default function JsonGameForm({ players, managers, tournaments }: { playe
 
     if (done.length === 1) {
       router.push(`/games/${done[0].id}`)
+      router.refresh()
       return
     }
     // 複数件はどこへ飛ぶべきか決められないので、一覧を出して選んでもらう

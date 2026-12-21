@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import { errorMessage } from '@/lib/errorMessage'
 import { ALL, type GameType } from '@/app/(pages)/players/filterDefaults'
@@ -14,6 +15,7 @@ type Props = {
 // 成績ページ(/players)を開いた直後に適用される絞り込みの既定値。
 // DB では null が「絞り込まない」なので、画面上の 'all' と相互変換する。
 export default function StatsDefaultsForm({ defaultYear, defaultGtype, years }: Props) {
+  const router = useRouter()
   const [yearSel, setYearSel] = useState(defaultYear ?? ALL)
   const [gtypeSel, setGtypeSel] = useState<string>(defaultGtype ?? ALL)
   const [loading, setLoading] = useState(false)
@@ -35,6 +37,8 @@ export default function StatsDefaultsForm({ defaultYear, defaultGtype, years }: 
       })
       if (err) throw err
       setSaved(true)
+      // ブラウザが覚えている成績ページを捨て、次に開いたとき新しい設定で表示させる
+      router.refresh()
     } catch (err: unknown) {
       setError(`保存に失敗しました: ${errorMessage(err)}`)
     } finally {

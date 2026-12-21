@@ -3,6 +3,11 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   experimental: {
     agentUpgrade: "security",
+    // 一度表示したページをブラウザ側で30秒覚えておき、タブの行き来や戻る操作で待たせない。
+    // 管理画面の保存後は router.refresh() で破棄されるので、自分の入力が古く見えることはない
+    staleTimes: {
+      dynamic: 30,
+    },
   },
   // 旧「ブログ」の URL を News に転送する（共有済みのリンク対策）
   async redirects() {

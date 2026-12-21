@@ -41,6 +41,8 @@ export default function GameForm({ players, managers, opponents, tournaments }: 
 
     await registerMasters(supabase, game)
     router.push(`/games/${created.id}`)
+    // ブラウザが覚えている一覧・成績ページを捨てて、登録した試合を反映させる
+    router.refresh()
   }
 
   return (
