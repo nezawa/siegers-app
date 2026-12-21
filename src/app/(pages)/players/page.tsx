@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { fetchAllRows } from '@/lib/supabase/fetchAll'
+import { fetchStatsDataset } from '@/lib/statsDataset'
 import { fmt, fmtEra, sumIp, outsToIp, computeBatting, computePitching, withPitchingOnlyGames } from '@/lib/stats'
 import { fetchLastUpdated } from '@/lib/lastUpdated'
 import { battingRanksAll, pitchingRanksAll } from '@/lib/ranking'
@@ -39,11 +39,10 @@ export default async function PlayersPage({
 
   const supabase = await createClient()
 
-  const [{ data: players }, battingStats, allPStats, allGames, { data: settings }, lastUpdated] = await Promise.all([
+  // 全試合ぶんの成績（重い）はキャッシュから取る。選手・設定は小さいので毎回取る
+  const [{ data: players }, { battingStats, pitchingStats: allPStats, games: allGames }, { data: settings }, lastUpdated] = await Promise.all([
     supabase.from('players').select('*').order('number'),
-    fetchAllRows((from, to) => supabase.from('batting_stats').select('*, games(date, game_type, tournament, opponent)').order('id').range(from, to)),
-    fetchAllRows((from, to) => supabase.from('pitching_stats').select('*, games(date, game_type, tournament, opponent)').order('id').range(from, to)),
-    fetchAllRows((from, to) => supabase.from('games').select('id, date, game_type, tournament, opponent, score_us, score_them, result').order('id').range(from, to)),
+    fetchStatsDataset(supabase),
     supabase.from('settings').select('*').eq('id', 1).single(),
     fetchLastUpdated(),
   ])

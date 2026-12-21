@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { fetchAllRows } from '@/lib/supabase/fetchAll'
+import { fetchStatsDataset } from '@/lib/statsDataset'
 import { computeBatting, computePitching, withPitchingOnlyGames, type BattingTotals, type PitchingTotals } from '@/lib/stats'
 import { battingRanks, pitchingRanks, type RankMap } from '@/lib/ranking'
 import { rankBgClass } from '@/lib/rankStyle'
@@ -141,11 +141,10 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
   const supabase = await createClient()
 
   // 順位の判定にはチーム全員の成績が必要なので、成績は全件取得してから自分の分を絞り込む
-  const [{ data: player }, allBatting, allPitching, allGames, { data: settings }] = await Promise.all([
+  // 全員分の成績（重い）は成績ページと同じキャッシュから取る
+  const [{ data: player }, { battingStats: allBatting, pitchingStats: allPitching, games: allGames }, { data: settings }] = await Promise.all([
     supabase.from('players').select('*').eq('id', id).single(),
-    fetchAllRows((from, to) => supabase.from('batting_stats').select('*, games(date, game_type)').order('id').range(from, to)),
-    fetchAllRows((from, to) => supabase.from('pitching_stats').select('*, games(date, game_type)').order('id').range(from, to)),
-    fetchAllRows((from, to) => supabase.from('games').select('id, date, game_type, result').order('id').range(from, to)),
+    fetchStatsDataset(supabase),
     supabase.from('settings').select('qualified_pa, qualified_ip').eq('id', 1).single(),
   ])
 
