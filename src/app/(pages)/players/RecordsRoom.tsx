@@ -6,7 +6,6 @@ export type RecordCandidate = {
   current: string
   remaining: string
   remainingValue: number // 並び替え用（投球回はイニング換算）
-  progress: number // 現在の50刻み区間での進み具合 0〜1
 }
 
 export type RecordSection = {
@@ -144,7 +143,7 @@ export default function RecordsRoom({
       <div id="upcoming" className={sectionCls}>
         <div>
           <SectionHeading>もうすぐ達成</SectionHeading>
-          <Note>通算成績で、次の50刻みの記録まで残り{within}以内の選手がいる記録（近い順に最大3人）</Note>
+          <Note>通算成績で、次の50刻みの記録まで残り{within}以内の選手がいる記録（近い順に最大5人）</Note>
         </div>
         {sections.length === 0 ? (
           <Empty>該当する記録はありません</Empty>
@@ -161,19 +160,15 @@ export default function RecordsRoom({
                   <span className="text-xl font-extrabold text-blue-950">{sec.title}</span>
                   <span className="shrink-0 text-xs text-gray-400">過去{sec.achievedCount}人</span>
                 </h3>
-                <ul className="mt-4 space-y-4">
+                {/* 1人1行：名前 ／ 現在の数字 ／ あといくつ */}
+                <ul className="mt-3 divide-y divide-gray-100">
                   {sec.candidates.map(c => (
-                    <li key={c.playerId}>
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm font-bold">{c.name}</span>
-                        <span className="shrink-0 text-sm text-gray-500">
-                          あと<span className="mx-0.5 text-lg font-extrabold tabular-nums text-red-600">{c.remaining}</span>
-                        </span>
-                      </div>
-                      <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full rounded-full bg-band" style={{ width: `${c.progress * 100}%` }} />
-                      </div>
-                      <p className="mt-1 text-xs tabular-nums text-gray-400">現在 {c.current}</p>
+                    <li key={c.playerId} className="grid grid-cols-[1fr_auto_5.5rem] items-baseline gap-3 py-2">
+                      <span className="truncate text-sm font-bold">{c.name}</span>
+                      <span className="text-sm tabular-nums text-gray-500">{c.current}</span>
+                      <span className="text-right text-sm text-gray-500">
+                        あと<span className="ml-0.5 text-lg font-extrabold tabular-nums text-red-600">{c.remaining}</span>
+                      </span>
                     </li>
                   ))}
                 </ul>

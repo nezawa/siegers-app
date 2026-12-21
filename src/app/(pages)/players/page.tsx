@@ -20,7 +20,7 @@ export const metadata: Metadata = { title: '選手成績' }
 // 通算記録室に載せる「達成まで残り◯以内」の閾値（投球回はイニング数）
 const RECORD_WITHIN = 15
 // 通算記録室の1カードに出す人数（閾値外の人も、同じ記録を目指す近い順に埋める）
-const RECORD_CARD_SIZE = 3
+const RECORD_CARD_SIZE = 5
 
 export default async function PlayersPage({
   searchParams,
@@ -252,7 +252,7 @@ export default async function PlayersPage({
         }
         sec.candidates.push({
           playerId: player.id, name: player.name,
-          current: m.current, remaining: m.remaining, remainingValue: m.remainingValue, progress: m.progress,
+          current: m.current, remaining: m.remaining, remainingValue: m.remainingValue,
         })
       }
     }
