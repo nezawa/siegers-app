@@ -42,7 +42,7 @@ argument-hint: '実装対象の設計ドキュメント名、または実装し�
 2. **型定義**: `src/types/index.ts` をテーブル変更に合わせて更新
 3. **ロジック**: 成績計算・データ取得(`src/lib/`。成績系は `/stats-edge-cases` を確認)
 4. **API**: Route Handlers(`src/app/api/`。必要な場合のみ)
-5. **フロント**: ページ・コンポーネント(`src/app/(pages)/`、`src/components/`。UI は `/ui-style` に従う)
+5. **フロント**: ページ・コンポーネント(`src/app/(pages)/`、`src/components/`。UI は frontend-design プラグイン + `docs/design/current-state.md` のサイト固有ルールに従う)
 6. **インフラ**: Vercel 環境変数・Supabase 設定(RLS ポリシーなど)
 
 ### 4. 実装後の確認
@@ -68,7 +68,7 @@ argument-hint: '実装対象の設計ドキュメント名、または実装し�
 - ページ固有のコンポーネントはページと同じディレクトリに配置(例: `src/app/(pages)/players/BattingTable.tsx`)
 - ページは `src/app/(pages)/` 配下の App Router 構成
 - 状態管理はライブラリを使わず React の state(useState 等)で行う
-- デザインは Tailwind CSS 4 + `/ui-style` のパターンに従う
+- デザインは Tailwind CSS 4 + frontend-design プラグイン。サイト固有の実装ルールは `docs/design/current-state.md` 参照
 
 ### インフラ(Vercel + Supabase)
 

@@ -98,4 +98,10 @@ docs/
 - DB 変更はマイグレーションツールを使わず、`supabase/*.sql` を書いて Supabase Dashboard の SQL Editor で手動適用する(手順は `/db-change` スキル)
 - 成績の計算ロジックは `src/lib/stats.ts` に集約(境界値は `/stats-edge-cases` スキル参照)
 - 一覧取得は Supabase の 1000 行制限を回避するため `fetchAllRows`(`src/lib/supabase/fetchAll.ts`)を使う
-- UI のデザイン言語・実装パターンは `/ui-style` スキル参照
+- UI のデザインは `frontend-design` プラグイン(Anthropic 公式、`.claude/settings.json` で有効化)に任せる。ただし以下のサイト固有の実装ルールは守る
+  - ローディングは各ルートの `loading.tsx` + `src/components/PageSkeleton.tsx`(header/filters/rows プロパティで形を選ぶ)
+  - アイコンは 24x24 のアウトライン SVG をインラインで書く。アイコンライブラリは入れない
+  - 管理メニューの項目追加は `src/components/NavClient.tsx` 冒頭の `ADMIN_MENU` 配列に1件足す(PC の歯車メニュー・スマホの「管理」タブ両方に反映)
+  - `public/` の画像は `next/image` を使う。ただし `hero.jpg` / `team.jpg` は CSS 背景画像(ファイルが無くても壊れない設計)なので `<Image>` に変えない
+  - スマホのナビは画面下部の固定タブバー(`NavClient.tsx` の `TABS`)。下に固定要素を足すときは `bottom-[calc(4rem+env(safe-area-inset-bottom))]` でタブバーを避ける
+  - テーマ色は `src/app/globals.css` の `--color-band`(`bg-band`)

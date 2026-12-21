@@ -60,7 +60,6 @@
 | `/add-stat-column` | 打撃・投手成績の統計列を追加/削除/変更する具体手順(触るファイル8箇所) | 成績項目の変更時 |
 | `/stats-edge-cases` | 成績計算の境界値・異常系チェックリスト | /implementation・/review で成績ロジックを触ったとき |
 | `/supabase-review` | Supabase クエリ・データ取得コードの観点集 | /review のパフォーマンス観点、データ取得処理の追加時 |
-| `/ui-style` | サイトのデザイン言語と UI 実装パターン集 | /implementation のフロント実装、/review の UI/UX 観点 |
 | `/dev` | ローカル起動・動作確認の手順(dev サーバー・管理者認証・Supabase 接続) | /implementation の動作確認 |
 | `/preflight` | コミット・push・デプロイ前の品質チェック(lint + ビルド) | /implementation の手順4、コミット前 |
 | `/commit-msg` | このリポジトリの流儀に合わせたコミットメッセージ作成 | コミット時、/pr の手順5 |

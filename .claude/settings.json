@@ -7,5 +7,8 @@
       "Bash(grep -n \"admin/games/\\\\${id}/edit\\\\|DeleteGameButton\" \"src/app/\\(pages\\)/games/[id]/page.tsx\")",
       "Bash(bash -c 'set -a; . ./.env.local; set +a; GID=$\\(curl -s \"$NEXT_PUBLIC_SUPABASE_URL/rest/v1/games?select=id&limit=1\" -H \"apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY\" | python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(d[0][\\\\\"id\\\\\"] if d else \\\\\"\\\\\"\\)\"\\); PID=$\\(curl -s \"http://localhost:3000/players\" | grep -oE \"/players/[0-9a-f-]{36}\" | head -1 | sed \"s|/players/||\"\\); printf \"game -> \"; curl -s \"http://localhost:3000/games/$GID\" | grep -o \"<title>[^<]*</title>\" | head -1; printf \"player -> \"; curl -s \"http://localhost:3000/players/$PID\" | grep -o \"<title>[^<]*</title>\" | head -1')"
     ]
+  },
+  "enabledPlugins": {
+    "frontend-design@claude-plugins-official": true
   }
 }
