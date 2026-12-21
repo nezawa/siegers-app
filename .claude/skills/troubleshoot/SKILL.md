@@ -43,5 +43,9 @@ description: このプロジェクトで実際に起きたエラーと解決策�
 ## 環境まわり
 
 - **画像が Vercel 上で 404**: `public/` の拡張子は小文字にする(`hero.JPG` はNG)
+- **dev サーバーが `Compiling proxy ...` のまま固まる / tsc・eslint が終わらない**
+  プロジェクトが iCloud 同期中のデスクトップにあり、`node_modules` や `.next` に「`router 2.js`」のような重複コピーが大量にできている。
+  `find node_modules -name "* [0-9].*" | wc -l` で確認し、`rm -rf node_modules .next && npm ci` で入れ直す。
+  再発防止にはプロジェクトを iCloud 同期外(例: `~/dev/`)へ移す。
 - **`Port 3000 is in use`**: dev サーバーが既に起動中。古い方を止めるか案内された別ポートを使う
 - **管理ページの保存系が全部失敗する**: ログインセッション切れの可能性。`/admin/login` で入り直す
