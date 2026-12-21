@@ -55,7 +55,7 @@ const TABS: { href: string; label: string; icon: string }[] = [
   },
   {
     href: '/about',
-    label: 'チーム',
+    label: '選手名鑑',
     icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
   },
   {
@@ -136,7 +136,7 @@ export default function NavClient({ isLoggedIn }: { isLoggedIn: boolean }) {
       {/* デスクトップナビ（ヘッダー中央） */}
       <div className="hidden sm:flex items-center gap-7 absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap">
         <Link href="/" className={desktopLinkCls}>Top</Link>
-        <Link href="/about" className={desktopLinkCls}>小雀シーガーズとは</Link>
+        <Link href="/about" className={desktopLinkCls}>選手名鑑</Link>
         <Link href="/games" className={desktopLinkCls}>試合結果</Link>
         <Link href="/players" className={desktopLinkCls}>成績</Link>
         <Link href="/news" className={desktopLinkCls}>News</Link>

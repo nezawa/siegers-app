@@ -1,5 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { fetchStatsDataset } from '@/lib/statsDataset'
+import { PROFILE_FIELDS } from '@/lib/profile'
+import Portrait from '@/components/Portrait'
 import { computeBatting, computePitching, withPitchingOnlyGames, type BattingTotals, type PitchingTotals } from '@/lib/stats'
 import { battingRanks, pitchingRanks, type RankMap } from '@/lib/ranking'
 import { rankBgClass } from '@/lib/rankStyle'
@@ -212,6 +214,8 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
     (allGames as { date: string; game_type: string }[]).filter(g => g.game_type === 'official' && g.date?.startsWith(y)).length
   const titles = buildPlayerTitles(allB, allP, id, officialGamesInYear, qualifiedPaRate, qualifiedIpRate)
 
+  const profileRows = PROFILE_FIELDS.filter(f => f.key !== 'position' && f.key !== 'throws_bats' && player[f.key])
+
   return (
     <div className="space-y-8">
       <div>
@@ -227,11 +231,22 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
         {/* 選手ヘッダー */}
         <div className="relative overflow-hidden rounded-3xl bg-band text-white shadow-xl shadow-blue-950/20">
           <div className="relative flex h-full items-center gap-5 p-6 sm:p-8">
-            <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 text-3xl sm:text-4xl font-extrabold italic tabular-nums text-amber-300">
-              {player.number ?? '-'}
-            </div>
+            {player.photo_url ? (
+              <Portrait src={player.photo_url} name={player.name} sizes="96px"
+                className="h-20 w-20 sm:h-24 sm:w-24 rounded-2xl ring-2 ring-white/30" />
+            ) : (
+              <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-white/10 ring-1 ring-white/20 text-3xl sm:text-4xl font-extrabold italic tabular-nums text-amber-300">
+                {player.number ?? '-'}
+              </div>
+            )}
             <div>
+              {player.photo_url && player.number != null && (
+                <p className="text-lg font-extrabold italic tabular-nums leading-none text-amber-300">#{player.number}</p>
+              )}
               <h1 className="mt-0.5 text-2xl sm:text-3xl font-extrabold">{player.name}</h1>
+              {(player.position || player.throws_bats) && (
+                <p className="mt-1 text-sm text-white/85">{[player.position, player.throws_bats].filter(Boolean).join('　')}</p>
+              )}
               {player.notes && <p className="mt-1 text-sm text-white/85">{player.notes}</p>}
             </div>
           </div>
@@ -264,6 +279,27 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
           </div>
         )}
       </div>
+
+      {/* 名鑑プロフィール（投打・守備位置はヘッダーに出しているので省く） */}
+      {profileRows.length > 0 && (
+        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-900/5">
+          <h2 className="border-l-4 border-band pl-2.5 font-bold text-gray-900">プロフィール</h2>
+          <dl className="mt-4 grid gap-x-8 gap-y-3 sm:grid-cols-[auto_1fr]">
+            {profileRows.map(f => (
+              <div key={f.key} className="contents">
+                <dt className="text-xs font-bold text-gray-500 sm:pt-0.5">{f.label}</dt>
+                <dd className="-mt-2 whitespace-pre-line text-sm text-gray-800 sm:mt-0">{player[f.key]}</dd>
+              </div>
+            ))}
+          </dl>
+          {player.profile_url && (
+            <a href={player.profile_url} target="_blank" rel="noopener noreferrer"
+              className="mt-4 inline-block text-sm font-medium text-blue-700 hover:underline">
+              teams で選手紹介を見る ↗
+            </a>
+          )}
+        </div>
+      )}
 
       {/* 打撃成績 */}
       {battingTotal && (

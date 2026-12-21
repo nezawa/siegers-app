@@ -1,6 +1,16 @@
 import type { NextConfig } from "next";
 
+// 管理画面からアップロードした名鑑の写真（Supabase Storage）を next/image で表示するため
+const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
+  ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
+  : undefined
+
 const nextConfig: NextConfig = {
+  images: {
+    remotePatterns: supabaseHost
+      ? [{ protocol: "https", hostname: supabaseHost, pathname: "/storage/v1/object/public/**" }]
+      : [],
+  },
   experimental: {
     agentUpgrade: "security",
     // 一度表示したページをブラウザ側で30秒覚えておき、タブの行き来や戻る操作で待たせない。

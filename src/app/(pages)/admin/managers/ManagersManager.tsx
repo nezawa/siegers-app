@@ -128,7 +128,15 @@ export default function ManagersManager({ managers }: { managers: Manager[] }) {
                     </>
                   )}
                   <td className="px-6 py-4 text-right">
-                    {!editing && <DeleteManagerButton id={manager.id} name={manager.name} />}
+                    {!editing && (
+                      <div className="flex items-center justify-end">
+                        <Link href={`/admin/managers/${manager.id}/profile`}
+                        className="mr-3 rounded-lg px-2.5 py-1 text-sm font-medium text-blue-700 ring-1 ring-blue-200 transition-colors hover:bg-blue-50">
+                        名鑑
+                      </Link>
+                        <DeleteManagerButton id={manager.id} name={manager.name} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

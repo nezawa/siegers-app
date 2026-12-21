@@ -172,7 +172,15 @@ export default function PlayersManager({ players }: { players: Player[] }) {
                     <PitcherToggle id={player.id} isPitcher={player.is_pitcher ?? false} />
                   </td>
                   <td className="px-6 py-4 text-right">
-                    {!editing && <DeletePlayerButton id={player.id} name={player.name} />}
+                    {!editing && (
+                      <div className="flex items-center justify-end">
+                        <Link href={`/admin/players/${player.id}/profile`}
+                        className="mr-3 rounded-lg px-2.5 py-1 text-sm font-medium text-blue-700 ring-1 ring-blue-200 transition-colors hover:bg-blue-50">
+                        名鑑
+                      </Link>
+                        <DeletePlayerButton id={player.id} name={player.name} />
+                      </div>
+                    )}
                   </td>
                 </tr>
               ))}

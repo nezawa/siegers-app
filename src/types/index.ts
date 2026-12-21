@@ -1,4 +1,20 @@
-export type Player = {
+// 選手名鑑のプロフィール（players / managers 共通。supabase/add_player_profiles.sql）。
+// SQL 未実行の環境では列が無いので、すべて省略可能として扱う
+export type Profile = {
+  throws_bats?: string | null    // 投打（例: 右投 / 右打）
+  position?: string | null       // 主な守備位置（投手・捕手・内野手・外野手・スタッフ）
+  sub_positions?: string | null  // その他の守備位置
+  role?: string | null           // 役職・出身（例: 副キャプテン / 20期 / バスケットボール部）
+  staff_role?: string | null     // スタッフの役職
+  history?: string | null        // 球歴
+  pr?: string | null             // PR・受賞歴
+  intro?: string | null          // チームからの紹介
+  photo_url?: string | null      // /roster/… または Storage(player-photos) の URL
+  profile_url?: string | null    // teams の選手紹介ページ
+  in_directory?: boolean         // false なら名鑑に出さない
+}
+
+export type Player = Profile & {
   id: string
   name: string
   number: number | null
@@ -10,7 +26,7 @@ export type Player = {
 
 // マネージャー。試合成績の対象にしないため players とは別テーブル。
 // 試合ごとの出席は game_managers（game_id, manager_id）に持つ（詳細は supabase/add_managers.sql）
-export type Manager = {
+export type Manager = Profile & {
   id: string
   name: string
   notes: string | null

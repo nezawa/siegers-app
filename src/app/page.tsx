@@ -101,13 +101,6 @@ export default async function TopPage() {
               </p>
             </div>
           )}
-
-          <Link
-            href="/about"
-            className="mt-10 inline-block rounded bg-white px-10 py-3 text-sm font-bold text-blue-950 shadow-md transition-opacity hover:opacity-85"
-          >
-            詳しくはこちら
-          </Link>
         </div>
       </section>
 
