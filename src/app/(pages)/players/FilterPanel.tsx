@@ -61,17 +61,8 @@ export default function FilterPanel({
 
   const hasRange = Boolean(fromDate || toDate)
 
-  // 年度と期間は排他。どちらかを触ったらもう一方の入力を空にして、選択中の条件を1つに保つ
-  const changeYear = (value: string) => {
-    setYearSel(value)
-    if (value) {
-      setFromDate('')
-      setToDate('')
-    }
-  }
-
+  // 年度と期間は AND で効く（2026年 + 〜12/17 なら 2026年シーズンの 12/17 まで）ので、片方を触ってももう片方は消さない
   const changeRange = (which: 'from' | 'to', value: string) => {
-    if (value) setYearSel(ALL)
     if (which === 'from') setFromDate(value)
     else setToDate(value)
   }
@@ -84,7 +75,7 @@ export default function FilterPanel({
   const applyFilters = () => {
     const p = new URLSearchParams()
     if (tab) p.set('tab', tab)
-    if (yearSel && !hasRange) p.set('year', yearSel)
+    if (yearSel) p.set('year', yearSel)
     if (fromDate) p.set('from', fromDate)
     if (toDate) p.set('to', toDate)
     if (gtypeSel) p.set('gtype', gtypeSel)
@@ -104,7 +95,7 @@ export default function FilterPanel({
     <div className="space-y-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-gray-900/5">
       {/* 年度・試合種別・対戦相手・大会名 */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <select value={yearSel} onChange={e => changeYear(e.target.value)} className={selectCls} aria-label="年度で絞り込み">
+        <select value={yearSel} onChange={e => setYearSel(e.target.value)} className={selectCls} aria-label="年度で絞り込み">
           <option value={ALL}>通算</option>
           {years.map(y => (
             <option key={y} value={y}>{y}年</option>

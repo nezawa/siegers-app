@@ -62,18 +62,16 @@ export default async function PlayersPage({
     : FALLBACK_GTYPE
 
   // URL に year / gtype が無いときは既定値を適用する。'all' を載せたときだけ解除
-  const yearFilter = resolveYear(year, defaultYear)
+  // 期間だけが付いた URL（年度と期間が排他だった頃のリンク）は、従来どおり年度で絞らない
+  const yearFilter = hasRange && !year ? null : resolveYear(year, defaultYear)
   const gtypeFilter = resolveGtype(gtype, defaultGtype)
 
-  // 期間指定（from/to）が優先、なければ年度フィルター
+  // 年度と期間（from/to）は AND。例: 2026年 + 〜12/17 なら 2026年シーズンの 12/17 まで
   const matchesPeriod = (date?: string): boolean => {
-    if (hasRange) {
-      if (!date) return false
-      if (from && date < from) return false
-      if (to && date > to) return false
-      return true
-    }
-    if (yearFilter) return Boolean(date?.startsWith(yearFilter))
+    if (!date) return !yearFilter && !hasRange
+    if (yearFilter && !date.startsWith(yearFilter)) return false
+    if (from && date < from) return false
+    if (to && date > to) return false
     return true
   }
 
@@ -354,7 +352,7 @@ export default async function PlayersPage({
           key={[tab, year, from, to, gtype, q, tournament, opponent].join('|')}
           tab={tab} year={year} from={from} to={to} gtype={gtype} q={q}
           tournament={tournament} opponent={opponent}
-          defaultYear={defaultYear} defaultGtype={defaultGtype}
+          defaultYear={hasRange && !year ? null : defaultYear} defaultGtype={defaultGtype}
           years={years} tournaments={tournaments} opponents={opponents}
           qualifiedLabel={showTeam ? undefined : showPitching ? '規定投球回のみ' : '規定打席のみ'}
         />
