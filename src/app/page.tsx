@@ -46,16 +46,6 @@ export default async function TopPage() {
   const upcomingGames = games.filter(g => g.date >= today).slice(-3).reverse()
   const recentResults = games.filter(g => g.date < today).slice(0, 3)
 
-  // 今年の成績と通算成績
-  const currentYear = today.slice(0, 4)
-  const record = (list: typeof games) => ({
-    w: list.filter(g => g.result === 'W').length,
-    l: list.filter(g => g.result === 'L').length,
-    d: list.filter(g => g.result === 'D').length,
-  })
-  const seasonRecord = record(games.filter(g => g.date.startsWith(currentYear)))
-  const totalRecord = record(games)
-
   return (
     <div className="flex w-full flex-1 flex-col -mb-12 bg-white">
       {/* ヒーロー（中央は写真そのまま、左右にはみ出た部分だけぼかし背景が見える） */}
@@ -90,17 +80,6 @@ export default async function TopPage() {
             {TEAM.about}
           </p>
 
-          {games.length > 0 && (
-            <div className="mt-8 space-y-1.5 text-sm sm:text-base text-white">
-              <p className="text-xs tracking-widest text-white/70">これまでの成績</p>
-              <p className="font-medium tabular-nums">
-                {currentYear}年　{seasonRecord.w}勝 {seasonRecord.l}敗 {seasonRecord.d}分
-              </p>
-              <p className="font-medium tabular-nums">
-                通算　{totalRecord.w}勝 {totalRecord.l}敗 {totalRecord.d}分
-              </p>
-            </div>
-          )}
         </div>
       </section>
 
