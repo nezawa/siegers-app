@@ -63,7 +63,7 @@ export default async function TopPage() {
         {/* 写真を拡大してぼかした背景（hero.jpg が無い場合は水色のまま） */}
         <div className="absolute inset-0 scale-110 bg-[url('/hero.jpg')] bg-cover bg-center blur-sm" />
         <div className="absolute inset-0 bg-blue-950/1" />
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-4xl overflow-hidden shadow-xl shadow-blue-950/20 sm:aspect-[16/9]">
+        <div className="relative mx-auto aspect-[16/9] w-full max-w-4xl overflow-hidden shadow-xl shadow-blue-950/20">
           {/* public/hero.jpg を置くと背景写真になる */}
           <div className="absolute inset-0 bg-band" />
           <div className="absolute -left-10 -top-16 h-56 w-56 rounded-full border-[16px] border-white/10" />
