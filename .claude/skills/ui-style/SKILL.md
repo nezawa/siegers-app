@@ -40,6 +40,6 @@ description: このサイトのデザイン言語(色・カード・チップ・
 
 - ローディングは各ルートの `loading.tsx` + `src/components/PageSkeleton.tsx`(header/filters/rows プロパティで形を選ぶ)
 - アイコンは 24x24 のアウトラインSVG(`fill="none" stroke="currentColor" strokeWidth={1.8〜2}`)をインラインで書く。アイコンライブラリは入れない
-- 管理メニューの項目追加は `src/components/NavClient.tsx` 冒頭の `ADMIN_MENU` 配列に1件足すだけ(PC・スマホ両方に反映される)
+- 管理メニューの項目追加は `src/components/NavClient.tsx` 冒頭の `ADMIN_MENU` 配列に1件足すだけ(PC の歯車メニュー・スマホの「管理」タブ両方に反映される)
 - ロゴ等の `public/` 画像は `next/image` を使う。`hero.jpg` / `team.jpg` はCSS背景画像(ファイルが無くても壊れない設計)なので `<Image>` に変えない
-- ハンバーガーメニュー内は左揃え。アコーディオンはラベル左・矢印右端
+- スマホのナビはハンバーガーではなく画面下部の固定タブバー（`NavClient.tsx` の `TABS`）。選択中は金色バー＋アイコン `text-amber-300`。下に固定要素を足すときは `bottom-[calc(4rem+env(safe-area-inset-bottom))]` でタブバーを避ける

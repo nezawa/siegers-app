@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 const desktopLinkCls =
@@ -43,14 +43,65 @@ const ADMIN_MENU: { href: string; label: string; icon: string }[] = [
   },
 ]
 
+const GEAR_ICON =
+  'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065zM15 12a3 3 0 11-6 0 3 3 0 016 0z'
+
+// スマホ下部タブバーの項目（右端の「管理」タブは別扱い）
+const TABS: { href: string; label: string; icon: string }[] = [
+  {
+    href: '/',
+    label: 'ホーム',
+    icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
+  },
+  {
+    href: '/about',
+    label: 'チーム',
+    icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+  },
+  {
+    href: '/games',
+    label: '試合',
+    icon: 'M21 12a9 9 0 11-18 0 9 9 0 0118 0zM6.2 5.6c2.3 2.6 2.3 10.2 0 12.8M17.8 5.6c-2.3 2.6-2.3 10.2 0 12.8',
+  },
+  {
+    href: '/players',
+    label: '成績',
+    icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z',
+  },
+  {
+    href: '/news',
+    label: 'News',
+    icon: 'M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z',
+  },
+]
+
+const tabCls = (active: boolean) =>
+  'relative flex h-16 flex-col items-center justify-center gap-1 transition-colors ' +
+  (active ? 'text-white' : 'text-white/65 active:text-white')
+
+function TabIcon({ d, active }: { d: string; active: boolean }) {
+  return (
+    <>
+      {/* 選択中のタブは上端に金色のバー */}
+      {active && <span className="absolute inset-x-3 top-0 h-[3px] rounded-b-full bg-amber-300" />}
+      <svg
+        className={`h-6 w-6 transition-transform ${active ? 'scale-110 text-amber-300' : ''}`}
+        fill="none" stroke="currentColor" strokeWidth={active ? 2 : 1.8} viewBox="0 0 24 24"
+      >
+        <path strokeLinecap="round" strokeLinejoin="round" d={d} />
+      </svg>
+    </>
+  )
+}
+
 export default function NavClient({ isLoggedIn }: { isLoggedIn: boolean }) {
   const [open, setOpen] = useState(false)
   const [adminOpen, setAdminOpen] = useState(false)
-  const [mobileAdminOpen, setMobileAdminOpen] = useState(false)
   const adminMenuRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const pathname = usePathname()
 
-  // ドロワー表示中は背景のスクロールを止める
+  // 管理シート表示中は背景のスクロールを止める
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
     return () => {
@@ -78,10 +129,7 @@ export default function NavClient({ isLoggedIn }: { isLoggedIn: boolean }) {
     router.refresh()
   }
 
-  const close = () => {
-    setOpen(false)
-    setMobileAdminOpen(false)
-  }
+  const close = () => setOpen(false)
 
   return (
     <>
@@ -154,105 +202,84 @@ export default function NavClient({ isLoggedIn }: { isLoggedIn: boolean }) {
         )}
       </div>
 
-      {/* モバイルハンバーガーボタン */}
-      <button
-        className="sm:hidden absolute right-3 top-1/2 -translate-y-1/2 p-2 rounded-lg hover:bg-white/10 transition-colors"
-        onClick={() => setOpen(!open)}
-        aria-label="メニューを開く"
+      {/* モバイル下部タブバー */}
+      <nav
+        aria-label="メインメニュー"
+        className="sm:hidden fixed inset-x-0 bottom-0 z-50 bg-band shadow-[0_-4px_16px_rgba(23,37,84,0.18)] pb-[env(safe-area-inset-bottom)]"
       >
-        <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          {open ? (
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          ) : (
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-          )}
-        </svg>
-      </button>
-
-      {/* モバイルドロワー */}
-      {open && (
-        <div className="sm:hidden fixed inset-0 z-50">
-          {/* 背景オーバーレイ */}
-          <div className="absolute inset-0 bg-blue-950/40" onClick={close} />
-          {/* 右側パネル */}
-          <div className="absolute right-0 top-0 flex h-full w-[76%] max-w-xs flex-col overflow-y-auto bg-band/95 backdrop-blur px-6 pb-10 shadow-2xl shadow-blue-950/40">
+        <div className="h-0.5 bg-gradient-to-r from-transparent via-amber-400 to-transparent" />
+        <div className="grid grid-cols-6">
+          {TABS.map(tab => {
+            const active = tab.href === '/' ? pathname === '/' : pathname.startsWith(tab.href)
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                onClick={close}
+                aria-current={active ? 'page' : undefined}
+                className={tabCls(active)}
+              >
+                <TabIcon d={tab.icon} active={active} />
+                <span className="text-[10px] font-medium leading-none tracking-wide">{tab.label}</span>
+              </Link>
+            )
+          })}
+          {isLoggedIn ? (
             <button
-              onClick={close}
-              aria-label="メニューを閉じる"
-              className="mb-8 mt-5 flex h-11 w-11 shrink-0 items-center justify-center self-end rounded-full border-2 border-white/70 text-white transition-colors hover:bg-white/10"
+              onClick={() => setOpen(o => !o)}
+              aria-label="管理メニュー"
+              aria-expanded={open}
+              className={tabCls(open || pathname.startsWith('/admin'))}
             >
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <TabIcon d={GEAR_ICON} active={open || pathname.startsWith('/admin')} />
+              <span className="text-[10px] font-medium leading-none tracking-wide">管理</span>
             </button>
-            <nav className="flex flex-col text-left">
-              <Link href="/" onClick={close} className="block w-full py-4 tracking-wide text-white/90 transition-colors hover:text-white">
-                TOP
-              </Link>
-              <Link href="/about" onClick={close} className="block w-full py-4 tracking-wide text-white/90 transition-colors hover:text-white">
-                小雀シーガーズとは
-              </Link>
-              <Link href="/games" onClick={close} className="block w-full py-4 tracking-wide text-white/90 transition-colors hover:text-white">
-                試合結果
-              </Link>
-              <Link href="/players" onClick={close} className="block w-full py-4 tracking-wide text-white/90 transition-colors hover:text-white">
-                成績
-              </Link>
-              <Link href="/news" onClick={close} className="block w-full py-4 tracking-wide text-white/90 transition-colors hover:text-white">
-                News
-              </Link>
-              {isLoggedIn ? (
-                <>
-                  <button
-                    onClick={() => setMobileAdminOpen(v => !v)}
-                    className="flex w-full items-center justify-between py-4 tracking-wide text-white/90 transition-colors hover:text-white"
-                  >
-                    管理者
-                    <svg
-                      className={`h-4 w-4 transition-transform ${mobileAdminOpen ? 'rotate-180' : ''}`}
-                      fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"
-                    >
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </button>
-                  {mobileAdminOpen && (
-                    <div className="w-full px-6 pb-2">
-                      <div className="flex w-full flex-col items-center overflow-hidden rounded-2xl bg-white/10 pb-1.5 text-[15px] ring-1 ring-white/20">
-                        <p className="w-full border-b border-white/15 bg-white/5 px-4 py-2 text-[11px] font-semibold tracking-[0.2em] text-white/50">
-                          管理メニュー
-                        </p>
-                        {ADMIN_MENU.map(item => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            onClick={close}
-                            className="flex w-full items-center gap-2.5 px-4 py-2.5 tracking-wide text-white/80 transition-colors hover:text-white"
-                          >
-                            <svg className="h-4 w-4 shrink-0 text-white/50" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
-                            </svg>
-                            {item.label}
-                          </Link>
-                        ))}
-                        <button
-                          onClick={handleLogout}
-                          className="mt-1 flex w-full items-center gap-2.5 border-t border-white/15 px-4 py-2.5 tracking-wide text-red-100/80 transition-colors hover:text-red-100"
-                        >
-                          <svg className="h-4 w-4 shrink-0 text-red-100/60" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                          </svg>
-                          ログアウト
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <Link href="/admin/login" onClick={close} className="block w-full py-4 tracking-wide text-white/90 transition-colors hover:text-white">
-                  管理者ログイン
+          ) : (
+            <Link
+              href="/admin/login"
+              onClick={close}
+              aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
+              className={tabCls(pathname.startsWith('/admin'))}
+            >
+              <TabIcon d={GEAR_ICON} active={pathname.startsWith('/admin')} />
+              <span className="text-[10px] font-medium leading-none tracking-wide">管理</span>
+            </Link>
+          )}
+        </div>
+      </nav>
+
+      {/* モバイル管理メニュー（タブバーの上に出るシート） */}
+      {open && isLoggedIn && (
+        <div className="sm:hidden fixed inset-0 z-40">
+          <div className="absolute inset-0 bg-blue-950/40" onClick={close} />
+          <div className="absolute inset-x-3 bottom-[calc(4rem+env(safe-area-inset-bottom))] overflow-hidden rounded-2xl bg-white shadow-xl shadow-blue-950/25 ring-1 ring-gray-900/10">
+            <p className="border-b border-gray-100 bg-gray-50/80 px-4 py-2.5 text-[11px] font-semibold tracking-[0.2em] text-gray-400">
+              管理メニュー
+            </p>
+            <div className="py-1.5">
+              {ADMIN_MENU.map(item => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={close}
+                  className="group flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 transition-colors hover:bg-blue-50 hover:text-blue-950"
+                >
+                  <svg className="h-5 w-5 shrink-0 text-gray-400 transition-colors group-hover:text-band" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" d={item.icon} />
+                  </svg>
+                  {item.label}
                 </Link>
-              )}
-            </nav>
+              ))}
+            </div>
+            <button
+              onClick={handleLogout}
+              className="group flex w-full items-center gap-3 border-t border-gray-100 px-4 py-3 text-left text-sm font-medium text-gray-500 transition-colors hover:bg-red-50 hover:text-red-600"
+            >
+              <svg className="h-5 w-5 shrink-0 text-gray-400 transition-colors group-hover:text-red-500" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+              </svg>
+              ログアウト
+            </button>
           </div>
         </div>
       )}
