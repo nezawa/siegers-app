@@ -3,6 +3,8 @@ import { computeBatting, computePitching, outsToIp, type BattingTotals, type Pit
 // 通算記録の節目（50刻み）。選手詳細の「もうすぐ達成」と成績ページの「通算記録室」で共用する。
 // 対象は積み上げ系のプラス記録のみ（率系・マイナス記録・投球数・打数は対象外）
 export const MILESTONE_STEP = 50
+// 「もうすぐ達成」に出すのは次の節目まで残りがこれ未満のもの（投球回はイニング換算）
+export const MILESTONE_NEAR = 5
 
 type Def<T> = {
   key: string

@@ -143,7 +143,7 @@ export default function RecordsRoom({
       <div id="upcoming" className={sectionCls}>
         <div>
           <SectionHeading>もうすぐ達成</SectionHeading>
-          <Note>通算成績で、次の50刻みの記録まで残り{within}以内の選手がいる記録（近い順に最大5人）</Note>
+          <Note>通算成績で、次の50刻みの記録まで残り{within}未満の選手がいる記録（近い順に最大5人）</Note>
         </div>
         {sections.length === 0 ? (
           <Empty>該当する記録はありません</Empty>

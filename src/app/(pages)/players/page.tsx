@@ -3,7 +3,7 @@ import { fetchStatsDataset } from '@/lib/statsDataset'
 import { fmt, fmtEra, sumIp, outsToIp, computeBatting, computePitching, withPitchingOnlyGames } from '@/lib/stats'
 import { fetchLastUpdated } from '@/lib/lastUpdated'
 import { battingRanksAll, pitchingRanksAll } from '@/lib/ranking'
-import { buildMilestones, findAchievements, MILESTONE_ORDER } from '@/lib/milestones'
+import { buildMilestones, findAchievements, MILESTONE_NEAR, MILESTONE_ORDER } from '@/lib/milestones'
 import { buildSeasonRecords } from '@/lib/seasonRecords'
 import { buildStreakRecords } from '@/lib/streaks'
 import Link from 'next/link'
@@ -17,9 +17,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: '選手成績' }
 
-// 通算記録室に載せる「達成まで残り◯以内」の閾値（投球回はイニング数）
-const RECORD_WITHIN = 15
-// 通算記録室の1カードに出す人数（閾値外の人も、同じ記録を目指す近い順に埋める）
+// 通算記録室の1カードに出す最大人数（残りが MILESTONE_NEAR 未満の人だけ）
 const RECORD_CARD_SIZE = 5
 
 export default async function PlayersPage({
@@ -231,7 +229,7 @@ export default async function PlayersPage({
     })
 
     // 同じ記録でも目標が違えば（50安打と100安打など）別のカードにする。
-    // ここでは閾値で絞らず全員を集め、最後に「閾値以内の人がいるカード」だけを残す
+    // 達成済み人数の判定に全員分の節目が要るので、ここでは全員を集めてから最後に絞る
     const map = new Map<string, RecordSection & { order: number; targetValue: number }>()
     for (const { player, milestones } of perPlayer) {
       for (const m of milestones) {
@@ -261,7 +259,8 @@ export default async function PlayersPage({
     // 各カードの中も残りが少ない順。投球回の残りはイニング換算で他の記録と比べる
     const nearest = (sec: RecordSection) => Math.min(...sec.candidates.map(c => c.remainingValue))
     return [...map.values()]
-      .filter(sec => sec.candidates.some(c => c.remainingValue <= RECORD_WITHIN))
+      .map(sec => ({ ...sec, candidates: sec.candidates.filter(c => c.remainingValue < MILESTONE_NEAR) }))
+      .filter(sec => sec.candidates.length > 0)
       .sort((a, b) => nearest(a) - nearest(b) || a.order - b.order || b.targetValue - a.targetValue)
       .map(({ key, title, achievedCount, candidates }) => ({
         key,
@@ -385,7 +384,7 @@ export default async function PlayersPage({
         <TeamTable data={teamData} />
       ) : showRecords ? (
         <RecordsRoom
-          sections={recordSections} within={RECORD_WITHIN}
+          sections={recordSections} within={MILESTONE_NEAR}
           achieved={achievedRows} achievedYears={achievedYears} selectedYear={achievedYear}
           seasonBatting={withNames(seasonRecords.batting)} seasonPitching={withNames(seasonRecords.pitching)}
           streaks={streakRows}
