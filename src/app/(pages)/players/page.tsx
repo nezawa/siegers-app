@@ -17,7 +17,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = { title: '選手成績' }
 
-// 通算記録室の1カードに出す最大人数（残りが MILESTONE_NEAR 未満の人だけ）
+// 通算記録室の1カードに出す最大人数（残り MILESTONE_NEAR 以下の人が1人でもいれば、それ以外の人も近い順に埋める）
 const RECORD_CARD_SIZE = 5
 
 export default async function PlayersPage({
@@ -229,7 +229,7 @@ export default async function PlayersPage({
     })
 
     // 同じ記録でも目標が違えば（50安打と100安打など）別のカードにする。
-    // 達成済み人数の判定に全員分の節目が要るので、ここでは全員を集めてから最後に絞る
+    // 達成済み人数の判定に全員分の節目が要るので、ここでは全員を集め、最後に「残り MILESTONE_NEAR 以下の人がいるカード」だけを残す
     const map = new Map<string, RecordSection & { order: number; targetValue: number }>()
     for (const { player, milestones } of perPlayer) {
       for (const m of milestones) {
@@ -259,8 +259,7 @@ export default async function PlayersPage({
     // 各カードの中も残りが少ない順。投球回の残りはイニング換算で他の記録と比べる
     const nearest = (sec: RecordSection) => Math.min(...sec.candidates.map(c => c.remainingValue))
     return [...map.values()]
-      .map(sec => ({ ...sec, candidates: sec.candidates.filter(c => c.remainingValue < MILESTONE_NEAR) }))
-      .filter(sec => sec.candidates.length > 0)
+      .filter(sec => nearest(sec) <= MILESTONE_NEAR)
       .sort((a, b) => nearest(a) - nearest(b) || a.order - b.order || b.targetValue - a.targetValue)
       .map(({ key, title, achievedCount, candidates }) => ({
         key,

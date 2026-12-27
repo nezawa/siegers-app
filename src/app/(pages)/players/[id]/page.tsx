@@ -74,7 +74,7 @@ const PITCHING_COLS: Col<PitchingTotals>[] = [
   { header: 'WHIP', key: 'whip', get: t => t.whip },
 ]
 
-// 「もうすぐ達成」に出す最大件数（残りが MILESTONE_NEAR 未満のものを少ない順に）
+// 「もうすぐ達成」に出す最大件数（残りが MILESTONE_NEAR 以下のものを少ない順に）
 const MILESTONE_COUNT = 3
 
 const thCls ='px-3 py-2.5 font-semibold text-white text-center whitespace-nowrap text-xs'
@@ -201,7 +201,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
 
   // sort は安定なので、残りが同じなら定義順（打撃→投手）になる
   const milestones = buildMilestones(battingTotal?.totals ?? null, pitchingTotal?.totals ?? null)
-    .filter(m => m.remainingValue < MILESTONE_NEAR)
+    .filter(m => m.remainingValue <= MILESTONE_NEAR)
     .sort((a, b) => a.remainingValue - b.remainingValue)
     .slice(0, MILESTONE_COUNT)
 
@@ -253,7 +253,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
           </div>
         </div>
 
-        {/* もうすぐ達成（通算の積み上げ記録で、次の50刻みまで残り5未満のもの） */}
+        {/* もうすぐ達成（通算の積み上げ記録で、次の50刻みまで残り4以下のもの） */}
         {milestones.length > 0 && (
           <div className="relative overflow-hidden rounded-3xl bg-band text-white shadow-xl shadow-blue-950/20">
             <div className="relative p-6 sm:px-8">
