@@ -5,7 +5,7 @@ import Portrait from '@/components/Portrait'
 import { computeBatting, computePitching, withPitchingOnlyGames, type BattingTotals, type PitchingTotals } from '@/lib/stats'
 import { battingRanks, pitchingRanks, type RankMap } from '@/lib/ranking'
 import { rankBgClass } from '@/lib/rankStyle'
-import { buildMilestones, MILESTONE_NEAR } from '@/lib/milestones'
+import { buildMilestones } from '@/lib/milestones'
 import { buildCurrentStreaks } from '@/lib/streaks'
 import { buildPlayerTitles, formatTitleYears } from '@/lib/titles'
 import { WIN_PCT_MIN_WINS } from '@/lib/seasonRecords'
@@ -74,8 +74,8 @@ const PITCHING_COLS: Col<PitchingTotals>[] = [
   { header: 'WHIP', key: 'whip', get: t => t.whip },
 ]
 
-// 「もうすぐ達成」に出す最大件数（残りが MILESTONE_NEAR 以下のものを少ない順に）
-const MILESTONE_COUNT = 3
+// 「もうすぐ達成」に出すのは残りがこれ未満の記録（件数の上限なし）
+const MILESTONE_UNDER = 5
 
 const thCls ='px-3 py-2.5 font-semibold text-white text-center whitespace-nowrap text-xs'
 const tdCls = 'px-3 py-3 text-center text-sm tabular-nums'
@@ -201,9 +201,8 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
 
   // sort は安定なので、残りが同じなら定義順（打撃→投手）になる
   const milestones = buildMilestones(battingTotal?.totals ?? null, pitchingTotal?.totals ?? null)
-    .filter(m => m.remainingValue <= MILESTONE_NEAR)
+    .filter(m => m.remainingValue < MILESTONE_UNDER)
     .sort((a, b) => a.remainingValue - b.remainingValue)
-    .slice(0, MILESTONE_COUNT)
 
   // 直近の試合まで続いている連続試合記録（公式戦のみ。数え方は通算記録室と同じ）
   const officialPlayedGames = (allGames as { id: string; date: string; game_type: string; result: string | null }[])
@@ -253,7 +252,7 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
           </div>
         </div>
 
-        {/* もうすぐ達成（通算の積み上げ記録で、次の50刻みまで残り4以下のもの） */}
+        {/* もうすぐ達成（通算の積み上げ記録で、次の50刻みまで残り5未満のもの） */}
         {milestones.length > 0 && (
           <div className="relative overflow-hidden rounded-3xl bg-band text-white shadow-xl shadow-blue-950/20">
             <div className="relative p-6 sm:px-8">
@@ -269,9 +268,6 @@ export default async function PlayerDetailPage({ params }: { params: Promise<{ i
                       <span className="shrink-0 text-white/80">
                         あと<span className="mx-0.5 text-lg font-extrabold tabular-nums text-amber-300">{m.remaining}</span>
                       </span>
-                    </div>
-                    <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/20">
-                      <div className="h-full rounded-full bg-amber-300" style={{ width: `${m.progress * 100}%` }} />
                     </div>
                   </li>
                 ))}
