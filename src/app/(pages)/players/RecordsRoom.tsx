@@ -1,4 +1,6 @@
 import AchievedYearSelect from './AchievedYearSelect'
+import AchievedTable, { type AchievedRow } from './AchievedTable'
+import { fmtDate, tdCls, thCls } from './recordsStyle'
 
 export type RecordCandidate = {
   playerId: string
@@ -15,19 +17,6 @@ export type RecordSection = {
   candidates: RecordCandidate[]
 }
 
-export type AchievedRow = {
-  id: string
-  title: string
-  playerId: string
-  name: string
-  gameId: string
-  date: string
-  opponent: string | null
-  nth: number
-  gamesPlayed: number
-  speedRank: number | null // 出場試合数の少なさの順位（比べない記録は null）
-}
-
 export type SeasonRecordRow = {
   key: string
   label: string
@@ -42,8 +31,6 @@ export type StreakRow = {
   holders: { playerId: string; name: string; from: string; to: string; ongoing: boolean }[]
 }
 
-const thCls = 'whitespace-nowrap px-3 py-2.5 text-center text-xs font-semibold text-white'
-const tdCls = 'whitespace-nowrap px-3 py-2.5 text-center text-sm tabular-nums'
 // 通算記録室の表はすべて table-fixed で列幅を均等にする。
 // スマホで潰れないよう各表に min-w を付け、足りない分は横スクロールにする
 const rowCls = 'odd:bg-white even:bg-slate-50 hover:bg-blue-50 transition-colors'
@@ -111,6 +98,7 @@ export default function RecordsRoom({
   sections,
   within,
   achieved,
+  allAchieved,
   achievedYears,
   selectedYear,
   seasonBatting,
@@ -120,6 +108,7 @@ export default function RecordsRoom({
   sections: RecordSection[]
   within: number
   achieved: AchievedRow[] // 選択中の年度に絞り込み済み
+  allAchieved: AchievedRow[] // 全年度（行を開いたときの過去の達成者に使う）
   achievedYears: string[]
   selectedYear: string | null // null は全年度
   seasonBatting: SeasonRecordRow[]
@@ -183,60 +172,7 @@ export default function RecordsRoom({
         {achieved.length === 0 ? (
           <Empty>達成済みの記録はありません</Empty>
         ) : (
-          <>
-            <div className="hidden overflow-x-auto rounded-xl ring-1 ring-gray-900/5 sm:block">
-              <table className="w-full min-w-[700px] table-fixed border-collapse text-sm">
-                <thead className="bg-band">
-                  <tr>
-                    <th className={thCls}>記録</th>
-                    <th className={thCls}>達成日</th>
-                    <th className={thCls}>対戦相手</th>
-                    <th className={thCls}>達成順</th>
-                    <th className={thCls}>出場試合数</th>
-                    <th className={thCls}>達成の速さ</th>
-                    <th className={thCls}>氏名</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-100">
-                  {achieved.map(a => (
-                    <tr key={a.id} className={rowCls}>
-                      <td className={`${tdCls} font-extrabold text-blue-950`}>{a.title}</td>
-                      <td className={tdCls}>{fmtDate(a.date)}</td>
-                      <td className={tdCls}>{a.opponent ?? '-'}</td>
-                      {/* 初めての達成（1人目）は赤で目立たせる */}
-                      <td className={`${tdCls}${a.nth === 1 ? ' font-bold text-red-600' : ''}`}>{a.nth}人目</td>
-                      <td className={tdCls}>{a.gamesPlayed}</td>
-                      {/* 達成順の人数の中で、何番目に少ない出場試合数で達成したか */}
-                      <td className={`${tdCls}${a.speedRank === 1 ? ' font-bold text-red-600' : ''}`}>
-                        {a.speedRank === null ? '-' : `${a.speedRank}番目`}
-                      </td>
-                      <td className={`${tdCls} font-bold`}>{a.name}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* スマホ: 1件2行のリスト */}
-            <ul className="divide-y divide-gray-100 overflow-hidden rounded-xl ring-1 ring-gray-900/5 sm:hidden">
-              {achieved.map(a => (
-                <li key={a.id} className="px-4 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="flex items-baseline gap-2">
-                      <span className="font-extrabold text-blue-950">{a.title}</span>
-                      <span className="text-sm font-bold">{a.name}</span>
-                    </span>
-                    <span className={`shrink-0 text-sm${a.nth === 1 ? ' font-bold text-red-600' : ' text-gray-500'}`}>{a.nth}人目</span>
-                  </div>
-                  <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
-                    <span className="tabular-nums text-gray-700">{fmtDate(a.date)}</span>
-                    <span className="text-gray-500">vs {a.opponent ?? '-'}</span>
-                    <span className="text-gray-400">· {a.gamesPlayed}試合目{a.speedRank !== null && `（${a.speedRank}番目の速さ）`}</span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </>
+          <AchievedTable rows={achieved} all={allAchieved} />
         )}
       </div>
 
@@ -264,8 +200,6 @@ export default function RecordsRoom({
     </div>
   )
 }
-
-const fmtDate = (d: string) => d.replaceAll('-', '/')
 
 // スマホの同率1位：2人までは並べ、3人以上は「◯◯ ほか N人」に畳んで押すと全員を出す
 const shortYear = (y: string) => `'${y.slice(2)}`

@@ -10,7 +10,8 @@ import Link from 'next/link'
 import BattingTable from './BattingTable'
 import PitchingTable from './PitchingTable'
 import TeamTable from './TeamTable'
-import RecordsRoom, { type RecordSection, type AchievedRow, type SeasonRecordRow, type StreakRow } from './RecordsRoom'
+import RecordsRoom, { type RecordSection, type SeasonRecordRow, type StreakRow } from './RecordsRoom'
+import type { AchievedRow } from './AchievedTable'
 import FilterPanel from './FilterPanel'
 import { resolveYear, resolveGtype, isGameType, FALLBACK_YEAR, FALLBACK_GTYPE } from './filterDefaults'
 import type { Metadata } from 'next'
@@ -384,7 +385,7 @@ export default async function PlayersPage({
       ) : showRecords ? (
         <RecordsRoom
           sections={recordSections} within={MILESTONE_NEAR}
-          achieved={achievedRows} achievedYears={achievedYears} selectedYear={achievedYear}
+          achieved={achievedRows} allAchieved={achievements} achievedYears={achievedYears} selectedYear={achievedYear}
           seasonBatting={withNames(seasonRecords.batting)} seasonPitching={withNames(seasonRecords.pitching)}
           streaks={streakRows}
         />
