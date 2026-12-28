@@ -70,16 +70,9 @@ function Note({ children }: { children: React.ReactNode }) {
   )
 }
 
-
-function OngoingBadge({ hidden = false }: { hidden?: boolean }) {
-  return (
-    <span
-      className={`ml-1.5 rounded-full bg-red-50 px-2 py-0.5 text-xs font-bold text-red-600${hidden ? ' invisible' : ''}`}
-      aria-hidden={hidden}
-    >
-      継続中
-    </span>
-  )
+// 連続記録の期間の終わりに、日付の代わりに出す（「2025/05/01〜継続中」）
+function Ongoing() {
+  return <span className="font-bold text-red-600">継続中</span>
 }
 
 function Empty({ children }: { children: React.ReactNode }) {
@@ -376,8 +369,9 @@ function StreakTable({ rows }: { rows: StreakRow[] }) {
             {r.holders.map(h => (
               <div key={`${h.playerId}-${h.from}`} className="mt-1 flex flex-wrap items-center gap-x-2 text-sm">
                 <span className="font-bold">{h.name}</span>
-                <span className="tabular-nums text-gray-500">{fmtDate(h.from)}〜{fmtDate(h.to)}</span>
-                {h.ongoing && <OngoingBadge />}
+                <span className="tabular-nums text-gray-500">
+                  {fmtDate(h.from)}〜{h.ongoing ? <Ongoing /> : fmtDate(h.to)}
+                </span>
               </div>
             ))}
           </li>
@@ -409,13 +403,15 @@ function StreakTable({ rows }: { rows: StreakRow[] }) {
                         <div key={`${h.playerId}-${h.from}`}>{h.name}</div>
                       ))}
                     </td>
-                    {/* 期間は中央に置きつつ日付の先頭を揃える。「継続中」が無い行も同じ幅の透明なバッジで
-                        場所を取っておき、どの行も同じ幅のまま中央揃えになるようにする */}
+                    {/* 期間は中央に置きつつ日付の先頭を揃える。「継続中」は日付より短いので、
+                        終わり側を日付と同じ幅に固定し、その中で中央に置く（他の行の終わりの日付の真ん中に来る） */}
                     <td className={tdCls}>
                       {r.holders.map(h => (
                         <div key={`${h.playerId}-${h.from}`}>
-                          {fmtDate(h.from)}〜{fmtDate(h.to)}
-                          <OngoingBadge hidden={!h.ongoing} />
+                          {fmtDate(h.from)}〜
+                          <span className="inline-block w-[10ch] text-center">
+                            {h.ongoing ? <Ongoing /> : fmtDate(h.to)}
+                          </span>
                         </div>
                       ))}
                     </td>
