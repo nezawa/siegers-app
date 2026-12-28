@@ -25,6 +25,7 @@ export type AchievedRow = {
   opponent: string | null
   nth: number
   gamesPlayed: number
+  speedRank: number | null // 出場試合数の少なさの順位（比べない記録は null）
 }
 
 export type SeasonRecordRow = {
@@ -184,7 +185,7 @@ export default function RecordsRoom({
         ) : (
           <>
             <div className="hidden overflow-x-auto rounded-xl ring-1 ring-gray-900/5 sm:block">
-              <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
+              <table className="w-full min-w-[700px] table-fixed border-collapse text-sm">
                 <thead className="bg-band">
                   <tr>
                     <th className={thCls}>記録</th>
@@ -192,6 +193,7 @@ export default function RecordsRoom({
                     <th className={thCls}>対戦相手</th>
                     <th className={thCls}>達成順</th>
                     <th className={thCls}>出場試合数</th>
+                    <th className={thCls}>達成の速さ</th>
                     <th className={thCls}>氏名</th>
                   </tr>
                 </thead>
@@ -204,6 +206,10 @@ export default function RecordsRoom({
                       {/* 初めての達成（1人目）は赤で目立たせる */}
                       <td className={`${tdCls}${a.nth === 1 ? ' font-bold text-red-600' : ''}`}>{a.nth}人目</td>
                       <td className={tdCls}>{a.gamesPlayed}</td>
+                      {/* 達成順の人数の中で、何番目に少ない出場試合数で達成したか */}
+                      <td className={`${tdCls}${a.speedRank === 1 ? ' font-bold text-red-600' : ''}`}>
+                        {a.speedRank === null ? '-' : `${a.speedRank}番目`}
+                      </td>
                       <td className={`${tdCls} font-bold`}>{a.name}</td>
                     </tr>
                   ))}
@@ -225,7 +231,7 @@ export default function RecordsRoom({
                   <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
                     <span className="tabular-nums text-gray-700">{fmtDate(a.date)}</span>
                     <span className="text-gray-500">vs {a.opponent ?? '-'}</span>
-                    <span className="text-gray-400">· {a.gamesPlayed}試合目</span>
+                    <span className="text-gray-400">· {a.gamesPlayed}試合目{a.speedRank !== null && `（${a.speedRank}番目の速さ）`}</span>
                   </div>
                 </li>
               ))}

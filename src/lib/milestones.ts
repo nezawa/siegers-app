@@ -85,6 +85,7 @@ export type AchievedRecord = {
   opponent: string | null
   gamesPlayed: number // 達成した試合までの通算出場試合数（打撃記録は野手、投手記録は投手としての出場数）
   nth: number // その記録の何人目の達成か（同じ試合で達成した人は同じ順位）
+  speedRank: number | null // 達成した時点で、それまでの達成者の中で何番目に少ない出場試合数か（同じ試合数は同順位）
 }
 
 type StatRow = Record<string, unknown>
@@ -124,7 +125,8 @@ function findAchievementsOf<T>(rows: StatRow[], compute: (rows: StatRow[]) => T,
             date: rowDate(row),
             opponent: (row.games as { opponent?: string | null } | null)?.opponent ?? null,
             gamesPlayed: i + 1,
-            nth: 0, // findAchievements で全選手を並べてから決める
+            nth: 0, // nth と speedRank は findAchievements で全選手を並べてから決める
+            speedRank: null,
           })
         }
       })
@@ -133,6 +135,9 @@ function findAchievementsOf<T>(rows: StatRow[], compute: (rows: StatRow[]) => T,
   }
   return result
 }
+
+// 出場試合数そのものの記録は、全員が同じ試合数で達成するので速さを比べない
+const NO_SPEED_KEYS = ['games', 'appearances']
 
 // 全選手の達成済み記録。新しい順（同じ試合内は記録の定義順）
 export function findAchievements(battingRows: StatRow[], pitchingRows: StatRow[]): AchievedRecord[] {
@@ -144,10 +149,15 @@ export function findAchievements(battingRows: StatRow[], pitchingRows: StatRow[]
   const isBefore = (a: AchievedRecord, b: AchievedRecord) =>
     a.date < b.date || (a.date === b.date && a.gameId.localeCompare(b.gameId) < 0)
   // 何人目か = 同じ記録（同じ目標）をそれより前の試合で達成した人数 + 1
-  return all.map(a => ({
-    ...a,
-    nth: all.filter(b => b.title === a.title && b.key === a.key && isBefore(b, a)).length + 1,
-  })).sort((a, b) => b.date.localeCompare(a.date) || a.order - b.order)
+  // 速さも、その時点までの達成者だけと比べる（後から速い人が出ても、過去の順位は変わらない）
+  return all.map(a => {
+    const earlier = all.filter(b => b.title === a.title && b.key === a.key && isBefore(b, a))
+    return {
+      ...a,
+      nth: earlier.length + 1,
+      speedRank: NO_SPEED_KEYS.includes(a.key) ? null : earlier.filter(b => b.gamesPlayed < a.gamesPlayed).length + 1,
+    }
+  }).sort((a, b) => b.date.localeCompare(a.date) || a.order - b.order)
 }
 
 // 選手1人分の「次の節目」を全記録について返す（打撃・投手の成績が無い側は含めない）
