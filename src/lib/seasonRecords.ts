@@ -130,7 +130,6 @@ export function buildSeasonRecords(
   const pitching: Item<PitchingTotals>[] = [
     pcount('appearances', '登板'),
     pcount('wins', '勝利'),
-    pcount('holds', 'ホールド'),
     pcount('saves', 'セーブ'),
     pcount('losses', '敗戦'),
     { key: 'winPct', label: '勝率', get: t => t.winPctValue, show: t => t.winPct, digits: 3, qualify: t => t.wins >= WIN_PCT_MIN_WINS },
