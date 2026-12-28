@@ -59,12 +59,17 @@ function Cells({ a }: { a: AchievedRow }) {
   )
 }
 
-function MobileDetail({ a }: { a: AchievedRow }) {
+// スマホの2行目。1番目は「最速達成」と常に出し、2番目以降は行を開いたとき（showRank）だけ出す
+function MobileDetail({ a, showRank }: { a: AchievedRow; showRank: boolean }) {
   return (
     <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
       <span className="tabular-nums text-gray-700">{fmtDate(a.date)}</span>
       <span className="text-gray-500">vs {a.opponent ?? '-'}</span>
-      <span className="text-gray-400">· {a.gamesPlayed}試合目{a.speedRank !== null && `（${a.speedRank}番目の速さ）`}</span>
+      <span className="text-gray-400">· {a.gamesPlayed}試合目</span>
+      {a.speedRank === 1 && <span className="font-bold text-red-600">最速達成</span>}
+      {showRank && a.speedRank !== null && a.speedRank > 1 && (
+        <span className="text-gray-500">{a.speedRank}番目の速さ</span>
+      )}
     </div>
   )
 }
@@ -149,7 +154,7 @@ export default function AchievedTable({ rows, all }: { rows: AchievedRow[]; all:
                   <Chevron open={open} className={canOpen ? '' : 'invisible'} />
                 </span>
               </div>
-              <MobileDetail a={a} />
+              <MobileDetail a={a} showRank={open} />
             </>
           )
           return (
@@ -172,7 +177,7 @@ export default function AchievedTable({ rows, all }: { rows: AchievedRow[]; all:
                         <span className="font-bold">{p.name}</span>
                         <span className={`shrink-0${p.nth === 1 ? topCls : ' text-gray-500'}`}>{p.nth}人目</span>
                       </div>
-                      <MobileDetail a={p} />
+                      <MobileDetail a={p} showRank />
                     </li>
                   ))}
                 </ul>
