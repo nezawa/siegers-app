@@ -42,11 +42,12 @@ function DirectoryCard({ entry: e }: { entry: DirectoryEntry }) {
         sizes="80px"
       />
       <div className="w-full min-w-0 sm:w-auto">
-        <p className="text-xs text-gray-500">
-          {e.position}
-          {e.number != null && <span className="ml-2 font-bold tabular-nums text-band">#{e.number}</span>}
+        {/* 1行目: 守備位置（主な位置 → その他の位置）、2行目: 背番号と名前 */}
+        <p className="break-keep text-xs text-gray-500">{[e.position, e.sub_positions].filter(Boolean).join(' / ')}</p>
+        <p className="truncate text-lg font-bold text-gray-900">
+          {e.number != null && <span className="mr-1.5 tabular-nums text-band">#{e.number}</span>}
+          {e.name}
         </p>
-        <p className="truncate text-lg font-bold text-gray-900">{e.name}</p>
         {e.throws_bats && <p className="text-xs text-gray-500">{e.throws_bats}</p>}
       </div>
     </div>
