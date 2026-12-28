@@ -39,7 +39,7 @@ export default function DeletePlayerButton({ id, name }: { id: string; name: str
 
   return (
     <button onClick={handleDelete} disabled={loading}
-      className="text-sm text-red-500 hover:text-red-700 transition-colors disabled:opacity-50">
+      className="whitespace-nowrap text-sm text-red-500 hover:text-red-700 transition-colors disabled:opacity-50">
       削除
     </button>
   )
